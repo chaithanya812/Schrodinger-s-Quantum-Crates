@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>File Map · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .ft { display: grid; grid-template-columns: minmax(0,320px) minmax(0,1fr);
+        border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); overflow: hidden; margin-bottom: 22px; }
+  .ft-side { border-right: 1px solid var(--border); min-width: 0; }
+  .ft-filter { width: 100%; border: 0; border-bottom: 1px solid var(--border);
+               background: var(--surface-2); color: var(--text); padding: 10px 13px;
+               font-family: var(--mono); font-size: 12px; }
+  .ft-filter:focus { outline: none; border-bottom-color: var(--accent);
+                     box-shadow: inset 0 -2px 0 var(--accent); }
+  .ft-tree { max-height: 520px; overflow: auto; padding: 6px 0 10px; }
+  .ft-dir, .ft-file { display: flex; align-items: center; gap: 6px;
+                      padding: 4px 10px; font-family: var(--mono); font-size: 11.5px;
+                      cursor: pointer; white-space: nowrap; }
+  .ft-dir { color: var(--muted); font-weight: 700; margin-top: 3px; }
+  .ft-dir:hover, .ft-file:hover { background: var(--surface-2); }
+  .ft-dir .cr { width: 10px; }
+  .ft-dir .ct { color: var(--border); font-weight: 400; font-size: 10px; }
+  .ft-file .fn { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+  .ft-file .st { color: var(--warn); font-size: 9px; }
+  .ft-file .ln { margin-left: auto; color: var(--muted); font-size: 9.5px; opacity: .7; }
+  .ft-file.sel { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+  .gdot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+  .ft-empty { padding: 18px; color: var(--muted); font-size: 13px; text-align: center; }
+
+  .ft-detail { padding: 18px 20px; min-width: 0; }
+  .dt-path { font-family: var(--mono); font-size: 12.5px; color: var(--accent);
+             word-break: break-all; margin-bottom: 9px; }
+  .dt-job { font-size: 15px; line-height: 1.55; margin-bottom: 12px; }
+  .dt-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 15px; }
+  .dt-meta a.badge { text-decoration: none; }
+  .dt-h { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em;
+          color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+  .dt-fns { list-style: none; padding: 0; margin: 0 0 15px;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 3px; }
+  .dt-fns li { margin: 0; }
+  .dt-fns code { font-size: 11.5px; }
+  .dt-note { border-left: 3px solid var(--warn); background: var(--warn-soft);
+             padding: 10px 13px; border-radius: 0 8px 8px 0; font-size: 13.5px; line-height: 1.55; }
+  .dt-note b { display: block; font-size: 10.5px; text-transform: uppercase;
+               letter-spacing: .07em; color: var(--warn); margin-bottom: 3px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px;
+            color: var(--muted); margin-bottom: 14px; }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  @media (max-width: 800px) {
+    .ft { grid-template-columns: 1fr; }
+    .ft-side { border-right: 0; border-bottom: 1px solid var(--border); }
+    .ft-tree { max-height: 280px; }
+  }
+</style>
+</head>
+<body data-section="filemap">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 6 of 13</p>
+  <h1>File Map</h1>
+  <p class="lede">Where things live, and — more usefully — which files carry the guardrails.
+  Click any file. Coloured dots mark files that implement part of the stack.</p>
+
+  <div class="legend" id="legend"></div>
+  <div id="tree-root"></div>
+
+  <h2 id="shape">The shape of the codebase in one paragraph</h2>
+  <p>Two processes. The backend is thin and almost stateless: it holds two big system prompts, one
+  router in front of every model provider, and JSON-file persistence. The frontend is where the
+  intelligence actually lives — it owns the loop, the sheet, and six of the eight guardrails.
+  <strong>If you had to delete one file to kill the product, it's
+  <code>sheetBridge.ts</code></strong>, and that's the right answer to "which part are you most
+  proud of?"</p>
+
+  <h2 id="counts">Where the weight is</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>File</th><th>Lines</th><th>Why it's big</th></tr></thead>
+      <tbody>
+        <tr><td><code>AISidebar/index.tsx</code></td><td class="mono">1,206</td><td>The chat UI <em>and</em> the agent loop. Honestly, the loop should be extracted into its own module — say that before they do.</td></tr>
+        <tr><td><code>sheetBridge.ts</code></td><td class="mono">958</td><td>Every write path, every read path, and every deterministic guardrail. Cohesive, so the size is defensible.</td></tr>
+        <tr><td><code>ai.py</code></td><td class="mono">952</td><td>Mostly the two system prompts (~200 lines of them) plus seven routes.</td></tr>
+        <tr><td><code>llm_router.py</code></td><td class="mono">449</td><td>Three provider dispatchers + attempt planning + retry/failover logic.</td></tr>
+        <tr><td><code>ProviderKeys.tsx</code></td><td class="mono">374</td><td>Admin surface: keys, model selection, chat mode, rounds slider.</td></tr>
+        <tr><td><code>api_config.py</code></td><td class="mono">366</td><td>Config persistence and key state.</td></tr>
+        <tr><td><code>contextBuilder.ts</code></td><td class="mono">287</td><td>Column profiling over every row, plus the sampling/truncation budget logic.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <p class="callout-title">A question you should have an answer ready for</p>
+    <p class="mb0"><em>"Why is the agent loop in a React component?"</em> — Because the loop needs
+    the live <code>univerAPI</code> handle and has to update the chat message as it runs. That's a
+    real reason, not a good one. The loop is orchestration, not rendering, and it belongs in a
+    service that takes the API handle and emits events. Own that.</p>
+  </div>
+
+  <h2 id="unusual">Two things in the tree that need explaining</h2>
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">llm-gateway/</h4>
+      <p class="small mb0">A standalone, portable copy of the router with its own dashboard on
+      :8099. It is <em>not</em> imported by the backend — it's a drop-in folder for reuse in other
+      projects. Duplication with <code>services/llm_router.py</code> is deliberate (portability),
+      but it is duplication, and it will drift.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">backend/tests/ — only two files</h4>
+      <p class="small mb0">One test over router attempt-planning, one over extraction layout.
+      Neither evaluates agent accuracy. The handoff references
+      <code>scratchpad/test_agent_e2e.py</code>, which <strong>is not in the repo</strong>. See
+      <a href="limits.html">Honest Limit #5</a> — don't claim an eval you can't show.</p>
+    </div>
+  </div>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/filetree.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+document.addEventListener("lm:ready", function () {
+  var C = window.LMFileTree.GCOLOR;
+  var names = { G1: "Column grounding", G2: "Range binding", G3: "Read-back", G4: "Verify",
+                G5: "Finish gate", G6: "applyActions", G7: "Format gate", G8: "Failover log" };
+  document.getElementById("legend").innerHTML =
+    Object.keys(C).map(function (g) {
+      return '<span><i class="gdot" style="background:' + C[g] + '"></i>' + g + " " + names[g] + "</span>";
+    }).join("") + '<span><i class="st" style="color:var(--warn)">★</i> read this one</span>';
+  window.LMFileTree.build(document.getElementById("tree-root"));
+});
+</script>
+</body>
+</html>

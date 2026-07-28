@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Guardrail Stack · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .gid { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent);
+         background: var(--accent-soft); border: 1px solid var(--accent);
+         border-radius: 5px; padding: 2px 7px; flex: 0 0 auto; }
+  .exp-sub { font-family: var(--mono); font-size: 11px; color: var(--muted);
+             flex: 0 0 auto; display: none; }
+  @media (min-width: 700px) { .exp-sub { display: block; } }
+  .kills { border-left: 3px solid var(--warn); background: var(--warn-soft);
+           padding: 11px 14px; border-radius: 0 8px 8px 0; margin: 0 0 15px; font-size: 14px; }
+  .kills b { color: var(--warn); display: block; font-size: 11px; text-transform: uppercase;
+             letter-spacing: .07em; margin-bottom: 3px; }
+  .where { font-size: 13px; margin-bottom: 13px; }
+  .where .badge { margin-right: 5px; margin-bottom: 4px; }
+  .stack-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+               gap: 8px; margin-bottom: 20px; }
+  .stack-map a { text-decoration: none; background: var(--surface); border: 1px solid var(--border);
+                 border-radius: 8px; padding: 9px 11px; color: var(--text); font-size: 12.5px; }
+  .stack-map a:hover { border-color: var(--accent); }
+  .stack-map a b { display: block; font-family: var(--mono); color: var(--accent); font-size: 11.5px; }
+  .layerdiag { font-family: var(--mono); font-size: 12px; line-height: 1.75;
+               background: var(--bg); border: 1px solid var(--border);
+               border-radius: var(--radius); padding: 15px 17px; overflow-x: auto;
+               white-space: pre; margin-bottom: 20px; }
+</style>
+</head>
+<body data-section="guardrails">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 4 of 13 · core</p>
+  <h1>The Guardrail Stack ★</h1>
+  <p class="lede">Eight mechanisms. Each one exists because a specific thing went wrong, and each
+  one kills a specific failure. Learn them as <em>failure → fix</em> pairs, not as a feature list —
+  that's how they'll be asked about.</p>
+
+  <div class="row no-print" style="margin-bottom:16px">
+    <button type="button" id="open-all">Expand all</button>
+    <button type="button" id="close-all" class="ghost">Collapse all</button>
+    <span class="spacer"></span>
+    <span class="tiny muted">Collapsed = name + file. Expanded = what / where / the failure it kills / real code.</span>
+  </div>
+
+  <h2 id="where">Where each one sits</h2>
+  <div class="layerdiag">MODEL  ──emits {thought, tools}──────────────────────────────┐
+                                                            │
+   G7  _returns_tools  ── is this even a tool step? ─────────┤  backend
+   G8  provider/model returned + logged per round ───────────┘
+                            │
+                            ▼
+   G6  toolToAction → applyActions   dimension checks, idempotent add_sheet
+   G2  boundWholeColumnRefs          I:I  →  I2:I9   (qualified refs only)
+                            │
+                            ▼
+                     ╔══════════════╗
+                     ║  LIVE SHEET  ║   ← the only source of truth
+                     ╚══════════════╝
+                            │
+   G3  read the cells back  ── what ACTUALLY computed ───────┐
+   G4  conservative verify  ── 3 checks → issues[] ──────────┤  frontend
+   G1  columnMapForRange    ── every read carries columns: ──┤
+   G5  issues[] gates finish ── the app decides "done" ──────┘
+                            │
+                            ▼
+                   transcript → next round</div>
+
+  <div class="stack-map">
+    <a href="#g1"><b>G1</b> Column grounding</a>
+    <a href="#g2"><b>G2</b> Whole-column binding</a>
+    <a href="#g3"><b>G3</b> Read-back</a>
+    <a href="#g4"><b>G4</b> Conservative verify</a>
+    <a href="#g5"><b>G5</b> App-controlled finish</a>
+    <a href="#g6"><b>G6</b> applyActions invariants</a>
+    <a href="#g7"><b>G7</b> Tool-format gate</a>
+    <a href="#g8"><b>G8</b> Visible failover</a>
+  </div>
+
+  <h2 id="cards">The eight</h2>
+
+  <!-- ============ G1 ============ -->
+  <div class="exp" id="g1">
+    <button type="button" class="exp-head">
+      <span class="caret" aria-hidden="true">▶</span>
+      <span class="gid">G1</span>
+      <span class="exp-title">Column grounding</span>
+      <span class="exp-sub">contextBuilder.ts · sheetBridge.ts:605</span>
+    </button>
+    <div class="exp-body">
+      <p><strong>What it does.</strong> Pins an explicit column-letter → header map in front of the
+      model, twice: once per sheet in the context overview, and again on <em>every</em> read result
+      for exactly the columns that read covered.</p>
+
+      <div class="where">
+        <span class="badge accent">frontend/src/utils/contextBuilder.ts:171</span>
+        <span class="badge accent">frontend/src/services/sheetBridge.ts:605</span>
+        <span class="badge accent">sheetBridge.ts:727</span>
+      </div>
+
+      <div class="kills">
+        <b>The failure it kills</b>
+        The model sums column K when the answer needed column L. CGST and SGST are adjacent
+        columns holding numbers of similar magnitude. Without a map, the model has to count
+        positions in a JSON array. A one-index slip produces a valid formula, a plausible number,
+        and <strong>no error of any kind</strong>. Nothing downstream can detect it.
+      </div>
+
+      <div class="code" data-file="frontend/src/utils/contextBuilder.ts" data-lines="168-174" data-lang="ts" data-em="171,172,173,174">
+        <script type="text/x-code">
+// An explicit column-letter → header map. The model otherwise has to COUNT columns
+// from the header array, and a one-index slip (K vs L) makes a SUMIF sum the wrong
+// column. Pinning "I=Taxable Value | K=CGST | …" every round grounds every formula.
+const columnMap = headers
+  .map((h, i) => (h !== null && h !== undefined && h !== "" ? `${colLetter(i)}=${h}` : ""))
+  .filter(Boolean)
+  .join(" | ")
+        </script>
+      </div>
+
+      <p class="small">And per read, scoped to just the columns in range — so a narrow read doesn't
+      pay for the whole sheet's headers:</p>
+
+      <div class="code" data-file="frontend/src/services/sheetBridge.ts" data-lines="601-624" data-lang="ts" data-em="613,614,618,620">
+        <script type="text/x-code">
+// "columns: I=Taxable Value | J=GST Rate | K=CGST …" for the columns a read covers.
+// This grounds every formula the model writes against the read: it reads the header row
+// of exactly those columns, so the model never has to COUNT columns (the K-vs-L slip that
+// makes a SUMIF sum the wrong column). Best-effort — returns "" if it can't resolve.
+function columnMapForRange(univerAPI: any, sheetName: string | undefined, a1: string): string {
+  try {
+    const parts = a1.split(":")
+    const a = cellRowCol(parts[0])
+    const b = parts[1] ? cellRowCol(parts[1]) : a
+    if (!a || !b) return ""
+    const c1 = Math.min(a.col, b.col)
+    const c2 = Math.max(a.col, b.col)
+    const hdr = readRange(univerAPI, sheetName, `${colLetterFromIdx(c1)}1:${colLetterFromIdx(c2)}1`)
+    const row = (hdr.display && hdr.display[0]) || []
+    const pairs: string[] = []
+    for (let i = 0; i < row.length; i++) {
+      const h = row[i]
+      if (h !== null && h !== undefined && h !== "") pairs.push(`${colLetterFromIdx(c1 + i)}=${h}`)
+    }
+    return pairs.length ? `columns: ${pairs.join(" | ")}` : ""
+  } catch {
+    return ""
+  }
+}
+        </script>
+      </div>
+
+      <blockquote class="say">
+        <p class="mb0">"The most dangerous errors in this domain produce no error. Summing CGST
+        instead of SGST returns a number that's the right order of magnitude and completely wrong.
+        So I don't let the model infer column positions at all — every read comes back with
+        <code>columns: I=Taxable Value | K=CGST | L=SGST</code> for exactly that range."</p>
+      </blockquote>
+    </div>
+  </div>
+
+  <!-- ============ G2 ============ -->
+  <div class="exp" id="g2">
+    <button type="button" class="exp-head">
+      <span class="caret" aria-hidden="true">▶</span>
+      <span class="gid">G2</span>
+      <span class="exp-title">Sheet-qualified whole-column refs + auto-binding</span>
+      <span class="exp-sub">sheetBridge.ts:487 · :431</span>
+    </button>
+    <div class="exp-body">
+      <p><strong>What it does.</strong> The prompt mandates that any aggregate over a source column
+      is written as a <em>sheet-qualified whole-column</em> reference —
+      <code>=SUM('Sales Register'!I:I)</code>, never <code>I2:I40</code>. The app then rewrites it
+      to the exact data range before it hits the sheet.</p>
+
+      <div class="where">
+        <span class="badge accent">sheetBridge.ts:487 boundWholeColumnRefs</span>
+        <span class="badge accent">sheetBridge.ts:431 cleanDataEndRow</span>
+        <span class="badge accent">sheetBridge.ts:112 bindFormula (in applyActions)</span>
+      </div>
+
+      <div class="kills">
+        <b>The failure it kills — two of them</b>
+        <b style="display:inline;text-transform:none;letter-spacing:0;color:var(--text)">Off-by-one:</b>
+        the model counts rows from the data dump, writes <code>I2:I40</code>, and silently drops the
+        last invoice. <br>
+        <b style="display:inline;text-transform:none;letter-spacing:0;color:var(--text)">The 2× double-count:</b>
+        an unbounded <code>I:I</code> sweeps the sheet's own TOTAL row, so every value is counted
+        twice. Exactly 2×, and 2× of a large number looks like a large number.
+      </div>
+
+      <p class="small"><code>cleanDataEndRow</code> is the interesting half. It doesn't just take
+      the last used row — it stops at the first blank row after the header, then walks
+      <em>backwards</em> trimming blanks and any row containing an aggregate formula.</p>
+
+      <div class="code" data-file="frontend/src/services/sheetBridge.ts" data-lines="444-456" data-lang="ts" data-em="445,446,448,449,450,451,452,455">
+        <script type="text/x-code">
+const isBlank = (r: any[]) => !r || r.every((v) => v === null || v === undefined || v === "")
+const isAggRow = (i: number) =>
+  (formulas[i] || []).some((f: any) => typeof f === "string" && AGG_RE.test(f.trim()))
+let end = lastRow // 0-based; stop at first blank row after the header
+for (let i = 1; i <= lastRow; i++) {
+  if (isBlank(vals[i])) {
+    end = i - 1
+    break
+  }
+}
+// Trim a trailing totals row (e.g. "=SUM(...)" right under the data) or blanks.
+while (end >= 1 && (isBlank(vals[end]) || isAggRow(end))) end--
+return end + 1 // 1-based
+        </script>
+      </div>
+
+      <p class="small">And the rewrite itself — note there are <strong>two</strong> passes, and the
+      second one only runs inside an aggregate:</p>
+
+      <div class="code" data-file="frontend/src/services/sheetBridge.ts" data-lines="493-512" data-lang="ts" data-em="495,496,497,498,499,503,510">
+        <script type="text/x-code">
+if (typeof formula !== "string" || formula.indexOf(":") === -1) return formula
+// (1) whole-column refs (no row numbers): I:I, $I:$I, 'GSTR-2B'!B:B
+const wholeCol = /((?:'[^']+'|[A-Za-z_][A-Za-z0-9_.]*)!)?\$?([A-Za-z]{1,3})\$?:\$?([A-Za-z]{1,3})\$?(?![A-Za-z0-9])/g
+let out = formula.replace(wholeCol, (m, pref, c1, c2) => {
+  if (qualifiedOnly && !pref) return m
+  const end = endRowForRef(pref, defaultEnd, wb)
+  return `${pref || ""}${c1}2:${c2}${end}`
+})
+// (2) explicit ranges (with row numbers), only inside an aggregate: clamp the END row
+// down to the clean data end so a SUM can't include a trailing totals row.
+if (AGG_RE.test(out.trim())) {
+  const explicit = /((?:'[^']+'|[A-Za-z_][A-Za-z0-9_.]*)!)?\$?([A-Za-z]{1,3})\$?(\d+)\s*:\s*\$?([A-Za-z]{1,3})\$?(\d+)/g
+  out = out.replace(explicit, (m, pref, c1, r1, c2, r2) => {
+    if (qualifiedOnly && !pref) return m
+    const end = endRowForRef(pref, defaultEnd, wb)
+    const startR = parseInt(r1, 10)
+    const endR = parseInt(r2, 10)
+    return endR > end && startR <= end ? `${pref || ""}${c1}${r1}:${c2}${end}` : m
+  })
+}
+        </script>
+      </div>
+
+      <div class="callout warn">
+        <p class="callout-title">Why only sheet-qualified refs get bound</p>
+        <p class="mb0">In the agent path, <code>applyActions</code> calls
+        <code>boundWholeColumnRefs(v, 1_000_000, fWorkbook, <b>true</b>)</code> —
+        <code>qualifiedOnly = true</code>. An <em>unqualified</em> range like <code>B2:B12</code>
+        may legitimately point at data the agent is building <em>on the sheet it is currently
+        writing to</em>, which is still empty. Clamping that against an empty sheet would destroy a
+        correct formula. So binding is restricted to refs that name their source sheet — and that is
+        precisely why the system prompt insists on the sheet name. The two decisions are one
+        decision.</p>
+      </div>
+
+      <div class="code" data-file="frontend/src/services/sheetBridge.ts" data-lines="107-119" data-lang="ts" data-em="112,113,114,115">
+        <script type="text/x-code">
+// Guard action formulas against the "swept a totals row" double-count: clamp any
+// CROSS-SHEET aggregate range that overshoots its source sheet's real data — e.g. a
+// dashboard's =SUM('Fixed Asset Register'!D2:D17) where row 17 is itself the column
+// total (gives exactly 2x). qualifiedOnly=true leaves UNqualified refs alone, since
+// those may point at data being built on the sheet we're writing to.
+const bindFormula = (v: any): any => {
+  if (typeof v !== "string" || !v.trim().startsWith("=") || v.indexOf(":") === -1) return v
+  try {
+    return boundWholeColumnRefs(v, 1_000_000, fWorkbook, true)
+  } catch {
+    return v
+  }
+}
+        </script>
+      </div>
+
+      <blockquote class="say">
+        <p class="mb0">"I don't ask the model to compute the range — I ask it to express intent.
+        It writes <code>'Sales Register'!I:I</code>, meaning 'the taxable value column'. The app
+        resolves that to <code>I2:I9</code> using the real sheet, excluding any trailing totals
+        row. Ranges are a fact about the data, so the code that can see the data should own them."</p>
+      </blockquote>
+    </div>
+  </div>
+
+  <!-- ============ G3 ============ -->
+  <div class="exp" id="g3">
+    <button type="button" class="exp-head">
+      <span class="caret" aria-hidden="true">▶</span>
+      <span class="gid">G3</span>
+      <span class="exp-title">Read-back after every write</span>
+      <span class="exp-sub">sheetBridge.ts:765</span>
+    </button>
+    <div class="exp-body">
+      <p><strong>What it does.</strong> After each <code>write</code> / <code>write_many</code>,
+      the app immediately re-reads the same range and puts the <em>computed display values</em>
+      into the transcript — not the formula string, the number Univer actually produced.</p>
+
+      <div class="where">
+        <span class="badge accent">sheetBridge.ts:765-780</span>
+        <span class="badge accent">readRange · sheetBridge.ts:557</span>
+      </div>
+
+      <div class="kills">
+        <b>The failure it kills</b>
+        The model believing its own intent. Without a read-back the transcript would say
+        "wrote <code>=SUM(...)</code> to B2" — which is true, and tells the model nothing. With it,
+        the transcript says <code>wrote Summary!B2 → [[587000]]</code>, and the model can compare
+        that against the column stats it was given in the overview.
+      </div>
+
+      <p class="small">The read cache is invalidated for a sheet the instant anything is written to
+      it (<code>sheetBridge.ts:755</code>), so the model can never read a stale value after its own
+      edit. That's a small detail that would be a nasty bug if missing.</p>
+
+      <div class="code" data-file="frontend/src/services/sheetBridge.ts" data-lines="754-767" data-lang="ts" data-em="754,755,764,765,766">
+        <script type="text/x-code">
+const applied = applyActions(univerAPI, [action], sheetName)
+invalidateReadCache(sheetName)
+if (applied.failed.length) {
+  const err = applied.failed[0].error
+  results.push({ tool: t.tool, ok: false, text: `${t.tool} ${action.range || ""} FAILED: ${err}` })
+  issues.push(`${t.tool} ${action.range || ""}: ${err}`)
+  continue
+}
+wroteAnything = true
+
+// Read back what we just wrote so the model SEES the computed result (the verify).
+if ((t.tool === "write" || t.tool === "write_many") && action.range) {
+  const r = readRange(univerAPI, sheetName, action.range)
+  const flat = (r.display || []).flat()
+        </script>
+      </div>
+
+      <blockquote class="say">
+        <p class="mb0">"The model never sees its own formula in the transcript. It sees what the
+        spreadsheet computed. That's the difference between an agent and a code generator."</p>
+      </blockquote>
+    </div>
+  </div>
+
+  <!-- ============ G4 ============ -->
+  <div class="exp" id="g4">
+    <button type="button" class="exp-head">
+      <span class="caret" aria-hidden="true">▶</span>
+      <span class="gid">G4</span>
+      <span class="exp-title">Conservative verify — exactly three checks</span>
+      <span class="exp-sub">sheetBridge.ts:768-792</span>
+    </button>
+    <div class="exp-body">
+      <p><strong>What it does.</strong> On the read-back, flags exactly three conditions and pushes
+      them into <code>issues[]</code>. Nothing else. The shallowness is the design.</p>
+
+      <div class="where">
+        <span class="badge accent">sheetBridge.ts:768 formula errors</span>
+        <span class="badge accent">:772 missing sheets</span>
+        <span class="badge accent">:778 zero/blank</span>
+        <span class="badge accent">missingRefSheets · :654</span>
+      </div>
+
+      <div class="grid3">
+        <div class="card card-tight"><h4 style="margin-top:0">1 · Error values</h4>
+          <p class="small mb0"><code>#VALUE!</code>, <code>#REF!</code>, <code>#NAME?</code>,
+          <code>#DIV/0!</code>… Unambiguous. Always a real problem.</p></div>
+        <div class="card card-tight"><h4 style="margin-top:0">2 · Missing sheet</h4>
+          <p class="small mb0">A <code>Name!</code> prefix that doesn't resolve to a sheet.
+          <strong>The classic silent-zero cause</strong> — it returns 0, not an error.</p></div>
+        <div class="card card-tight"><h4 style="margin-top:0">3 · Computed 0 / blank</h4>
+          <p class="small mb0">Only when the write was a formula. <strong>Surfaced for the model to
+          judge, never auto-rejected.</strong></p></div>
+      </div>
+
+      <div class="kills">
+        <b>The failure it kills</b>
+        The silent zero. A misspelled sheet name, a SUMIF whose criteria match nothing, a range
+        pointing at empty cells — all return <code>0</code>. Zero is the most dangerous wrong
+        answer in accounting because it is indistinguishable from a legitimate result.
+      </div>
+
+      <div class="code" data-file="frontend/src/services/sheetBridge.ts" data-lines="766-792" data-lang="ts" data-em="768,772,778,783,787,791">
+        <script type="text/x-code">
+const r = readRange(univerAPI, sheetName, action.range)
+const flat = (r.display || []).flat()
+const errCells = flat.filter((v) => isErrorValue(v))
+// refs to a missing sheet (silent-0 cause)
+const refTargets =
+  t.tool === "write" ? [String(t.value || "")] : ((t.values || []) as any[][]).flat().map((x) => String(x || ""))
+const missing = Array.from(new Set(refTargets.flatMap((f) => missingRefSheets(f, wb))))
+// a formula cell that computed to 0 / blank — suspicious, let the model judge
+const isFormulaWrite =
+  t.tool === "write"
+    ? String(t.value || "").trim().startsWith("=")
+    : ((t.values || []) as any[][]).flat().some((x) => String(x || "").trim().startsWith("="))
+const zeroish = isFormulaWrite && flat.some((v) => v === 0 || v === "0" || v === "" || v === null || v === undefined)
+
+let note = `wrote ${action.range} → ${JSON.stringify(clip2D(r.display))}`
+if (errCells.length) {
+  note += ` ⚠ FORMULA ERROR(${errCells.join(",")}) — fix the references`
+  issues.push(`${action.range}: ${errCells.join(",")}`)
+}
+if (missing.length) {
+  note += ` ⚠ references a sheet that does NOT exist: ${missing.join(", ")} — check the sheet name`
+  issues.push(`${action.range}: missing sheet ${missing.join(", ")}`)
+}
+if (zeroish) {
+  note += ` ⚠ a formula here computed to 0/blank — verify the range/criteria are correct`
+  issues.push(`${action.range}: computed 0/blank`)
+}
+        </script>
+      </div>
+
+      <div class="callout danger">
+        <p class="callout-title">The rule that is explicitly forbidden — know why</p>
+        <p class="mb0">A blanket <em>"a SUM that returns 0 is wrong"</em> rule is banned in the
+        handoff doc. <strong>Legitimate zeros exist</strong> — a GST rate slab with no invoices in
+        the period genuinely totals zero, and that's a correct answer a CA needs to see. A verifier
+        that fires on every legitimate zero is a verifier that gets switched off. So the zero case
+        is <em>surfaced to the model to judge in context</em>, not auto-rejected. This is precisely
+        the precision-over-recall trade-off that <a href="cos.html#pr">§9</a> is about.</p>
+      </div>
+
+      <blockquote class="say">
+        <p class="mb0">"The verify is deliberately shallow — three checks. I could have made it
+        cleverer, but every extra rule is a chance to be confidently wrong about a legitimate
+        result. A zero is flagged as <em>suspicious</em>, not as an error, because a GST slab with
+        no invoices really does total zero."</p>
+      </blockquote>
+    </div>
+  </div>
+
+  <!-- ============ G5 ============ -->
+  <div class="exp" id="g5">
+    <button type="button" class="exp-head">
+      <span class="caret" aria-hidden="true">▶</span>
+      <span class="gid">G5</span>
+      <span class="exp-title">App-controlled termination</span>
+      <span class="exp-sub">index.tsx:641 · sheetBridge.ts:649</span>
+    </button>
+    <div class="exp-body">
+      <p><strong>What it does.</strong> <code>finish</code> is a request. The app grants it only if
+      <code>issues[]</code> is empty; otherwise it injects the specific failures into the transcript
+      and forces another round.</p>
+
+      <div class="where">
+        <span class="badge accent">sheetBridge.ts:649 issues[]</span>
+        <span class="badge accent">index.tsx:641-662</span>
+      </div>
+
+      <div class="code" data-file="frontend/src/services/sheetBridge.ts" data-lines="643-650" data-lang="ts" data-em="649">
+        <script type="text/x-code">
+export interface AgentBatchResult {
+  results: AgentToolResult[]
+  finished: boolean
+  summary: string
+  touched: string[]
+  wroteAnything: boolean
+  issues: string[] // hard/suspicious findings — used for app-controlled "done"
+}
+        </script>
+      </div>
+
+      <div class="kills">
+        <b>The failure it kills</b>
+        A confident, wrong "Done." An LLM's assessment of its own work is generated by the same
+        process that produced the work. If the model is wrong about the formula, it is very likely
+        wrong about whether the formula is right. Making termination depend on an <em>external,
+        executed</em> signal breaks that circularity — partially. (See
+        <a href="limits.html">Honest Limit #1</a> for how partially.)
+      </div>
+
+      <div class="callout warn">
+        <p class="callout-title">The bound — state this, don't overclaim</p>
+        <p class="mb0">The forced round is gated on <code>issueKey !== lastForcedIssueKey</code>.
+        The app forces <strong>one</strong> corrective pass per distinct issue set. If the model
+        returns with the same problems unfixed, the loop accepts the finish and the chip reads
+        "Verified — some cells flagged" instead of "Verified — clean". It doesn't loop forever, and
+        it doesn't guarantee correctness — it guarantees the user is told.</p>
+      </div>
+
+      <blockquote class="say">
+        <p class="mb0">"The model asking to stop is a request, not a decision. Termination is a
+        property of the application. It gets one forced correction per distinct issue set — I
+        bounded it because an unbounded retry loop against a model that can't fix the problem just
+        burns quota and ends in the same place."</p>
+      </blockquote>
+    </div>
+  </div>
+
+  <!-- ============ G6 ============ -->
+  <div class="exp" id="g6">
+    <button type="button" class="exp-head">
+      <span class="caret" aria-hidden="true">▶</span>
+      <span class="gid">G6</span>
+      <span class="exp-title">applyActions invariants</span>
+      <span class="exp-sub">sheetBridge.ts:98</span>
+    </button>
+    <div class="exp-body">
+      <p><strong>What it does.</strong> Every agent tool is funnelled through the one function that
+      already had deterministic checks, rather than getting its own write path.</p>
+
+      <div class="where">
+        <span class="badge accent">sheetBridge.ts:98 applyActions</span>
+        <span class="badge accent">:135 dimension check</span>
+        <span class="badge accent">:235 idempotent add_sheet</span>
+        <span class="badge accent">:81 setHAlign</span>
+      </div>
+
+      <div class="kills">
+        <b>The failures it kills</b>
+        <b style="display:inline;text-transform:none;letter-spacing:0;color:var(--text)">Silent dimension mismatch:</b>
+        Univer ignores a <code>setValues</code> whose array doesn't match the range — so a 5×2 array
+        into a 6×2 range writes nothing and reports nothing.<br>
+        <b style="display:inline;text-transform:none;letter-spacing:0;color:var(--text)">Dashboard, Dashboard2, Dashboard3:</b>
+        a model that re-emits <code>add_sheet</code> on a later round used to get three half-built
+        dashboards, because Univer auto-renames duplicates.
+      </div>
+
+      <div class="code" data-file="frontend/src/services/sheetBridge.ts" data-lines="130-144" data-lang="ts" data-em="135,136,137,138,139,140,141">
+        <script type="text/x-code">
+case "set_values": {
+  const vals = action.values
+  if (!Array.isArray(vals) || !Array.isArray(vals[0])) {
+    throw new Error("set_values needs a 2D array of values")
+  }
+  // Univer silently ignores a dimension mismatch — catch it ourselves.
+  const dims = rangeDims(action.range!)
+  if (dims && (dims.rows !== vals.length || dims.cols !== (vals[0]?.length ?? 0))) {
+    throw new Error(
+      `range ${action.range} is ${dims.rows}x${dims.cols} but values is ${vals.length}x${vals[0]?.length ?? 0}`
+    )
+  }
+  targetSheet.getRange(action.range!).setValues(vals.map((row) => row.map((c) => bindFormula(c))))
+  break
+}
+        </script>
+      </div>
+
+      <div class="code" data-file="frontend/src/services/sheetBridge.ts" data-lines="235-245" data-lang="ts" data-em="241,242,243">
+        <script type="text/x-code">
+case "add_sheet": {
+  // IDEMPOTENT: if a sheet with this name already exists, REUSE it instead of
+  // creating a duplicate. Without this, an agent that re-emits add_sheet on a
+  // later round produced "Dashboard", "Dashboard2", "Dashboard3" (Univer
+  // auto-renames duplicates) — three half-built dashboards. Univer Facade uses
+  // create(name, rows, cols); createSheet does not exist.
+  const wantName = action.sheetName ?? "New Sheet"
+  const existing = typeof fWorkbook.getSheetByName === "function" ? fWorkbook.getSheetByName(wantName) : null
+  if (!existing) fWorkbook.create(wantName, 1000, 52)
+  break
+}
+        </script>
+      </div>
+
+      <p class="small">Note the failure path: a thrown error is caught, pushed into
+      <code>failed[]</code>, and <code>executeAgentTools</code> turns it into an
+      <code>issues[]</code> entry — so a dimension mismatch also blocks <code>finish</code>.
+      The guardrails compose.</p>
+
+      <blockquote class="say">
+        <p class="mb0">"I routed the agent's tools through the existing action layer instead of
+        giving it a direct write path. That was deliberate — every deterministic check written for
+        the older path applies to the new one for free, and there's exactly one place where writes
+        happen."</p>
+      </blockquote>
+    </div>
+  </div>
+
+  <!-- ============ G7 ============ -->
+  <div class="exp" id="g7">
+    <button type="button" class="exp-head">
+      <span class="caret" aria-hidden="true">▶</span>
+      <span class="gid">G7</span>
+      <span class="exp-title">Tool-format validation gate + failover</span>
+      <span class="exp-sub">ai.py:460 · llm_router.py:386</span>
+    </button>
+    <div class="exp-body">
+      <p><strong>What it does.</strong> A callback the router runs on every response. If it returns
+      false, the response is discarded and the router advances to the next key, then the next
+      provider — without retrying the same model.</p>
+
+      <div class="where">
+        <span class="badge accent">backend/routers/ai.py:460 _returns_tools</span>
+        <span class="badge accent">ai.py:624 passed as validate=</span>
+        <span class="badge accent">llm_router.py:386-401</span>
+      </div>
+
+      <div class="kills">
+        <b>The failure it kills</b>
+        A weak model returning prose, a bare JSON array, or <code>{thought}</code> with no tools —
+        all unusable as a step. Before this gate, a top-level array caused
+        <code>'list' object has no attribute 'get'</code>, and an empty object produced a silent
+        "Done." with nothing applied.
+      </div>
+
+      <div class="code" data-file="backend/routers/ai.py" data-lines="460-471" data-lang="py" data-em="465,466,467,468,469">
+        <script type="text/x-code">
+def _returns_tools(text: str) -> bool:
+    """Router gate for the agent loop: the reply must parse to a JSON OBJECT with a
+    non-empty "tools" list. A model that returns prose, a bare array, or {thought only}
+    is unusable as a tool step, so the router fails over to the next key/model."""
+    try:
+        obj = extract_json(text)
+        if not isinstance(obj, dict):
+            return False
+        tools = obj.get("tools")
+        return isinstance(tools, list) and len(tools) > 0
+    except Exception:
+        return False
+        </script>
+      </div>
+
+      <div class="code" data-file="backend/services/llm_router.py" data-lines="386-401" data-lang="py" data-em="386,391,392,393,394,401">
+        <script type="text/x-code">
+if validate is not None:
+    try:
+        ok = validate(text)
+    except Exception:
+        ok = False
+    if not ok:
+        # Tokens were still spent (recorded above). Prose, not a transient
+        # error — go straight to the next key/model (no retry).
+        last = _ProviderError(200, f"{a['model']} returned no usable output; trying next")
+        print(f"[llm_router] {a['provider']}/{a['model']} returned invalid output -> next")
+        logbook.log(
+            "warn", "ai",
+            f"{a['provider']}/{a['model']}: no usable JSON — trying next model",
+            "Often a reasoning model (kept 'thinking') or a model too small to follow the JSON format.",
+        )
+        break
+        </script>
+      </div>
+
+      <div class="callout">
+        <p class="callout-title">The framing that lands</p>
+        <p class="mb0">This is <strong>constrained decoding, done cheaply.</strong> Real constrained
+        decoding enforces a grammar during token generation. You can't do that through a third-party
+        HTTP API, so the fallback is <em>validate-and-retry at the response boundary</em> — weaker,
+        because you pay for the bad tokens (the usage is still recorded before the gate runs), but
+        it works across every provider. Note the <code>break</code>, not <code>continue</code>:
+        a format failure is not transient, so retrying the same model is pure waste.</p>
+      </div>
+
+      <p class="small"><strong>Bounds:</strong> <code>MAX_ATTEMPTS = 6</code> across the whole
+      chain, <code>TRANSIENT_RETRIES = 1</code> with 1.5 s doubling backoff for genuinely transient
+      statuses (429, 503, timeouts). The chain is: selected model's keys → same provider's other
+      models → every other provider, ending at Google/Gemma.</p>
+
+      <blockquote class="say">
+        <p class="mb0">"The router takes a validate callback. For the agent loop it's
+        <code>_returns_tools</code> — the reply must be an object with a non-empty tools array.
+        It's constrained decoding you can afford when you're calling someone else's API: you can't
+        constrain generation, so you validate at the boundary and fail over. Weak models fail this
+        gate constantly, and that's the single most common reason you asked for one model and Gemma
+        answered."</p>
+      </blockquote>
+    </div>
+  </div>
+
+  <!-- ============ G8 ============ -->
+  <div class="exp" id="g8">
+    <button type="button" class="exp-head">
+      <span class="caret" aria-hidden="true">▶</span>
+      <span class="gid">G8</span>
+      <span class="exp-title">Visible failover</span>
+      <span class="exp-sub">ai.py:642 · index.tsx:612</span>
+    </button>
+    <div class="exp-body">
+      <p><strong>What it does.</strong> <code>/agent-step</code> returns the provider and model that
+      <em>actually served</em> the request, and <code>runToolLoop</code> logs it per round.</p>
+
+      <div class="where">
+        <span class="badge accent">ai.py:642-647</span>
+        <span class="badge accent">index.tsx:612-614</span>
+      </div>
+
+      <div class="kills">
+        <b>The failure it kills</b>
+        Not a correctness bug — an <em>observability</em> one. G7's failover is silent by
+        construction, so a user picks a strong model, a weak one gets substituted, quality drops,
+        and there is no way to tell. This makes the substitution legible.
+      </div>
+
+      <div class="code" data-file="frontend/src/components/AISidebar/index.tsx" data-lines="612-614" data-lang="ts" data-em="612,613">
+        <script type="text/x-code">
+const servedBy = resp.model ? `${resp.provider || "?"}/${resp.model}` : "?"
+logEvent("info", "agent", `Round ${round} [${servedBy}]: ${thought.slice(0, 70) || "(no thought)"}`,
+  `${tools.length} tool(s): ${tools.map((t) => t.tool).join(", ")}`)
+        </script>
+      </div>
+
+      <p class="small">On the Logs page this reads <code>Round 3 [google/gemma-4-31b-it]: …</code>.
+      If the user selected something else, that model failed the G7 gate. The diagnosis is one
+      glance instead of an afternoon.</p>
+
+      <blockquote class="say">
+        <p class="mb0">"Failover has to be visible or it's a trap. Every round logs the provider and
+        model that actually answered. If you picked a model and Gemma's name is in the log, your
+        model failed the tool-format gate — that's the whole debugging conversation, and it takes
+        one look at the Logs page."</p>
+      </blockquote>
+    </div>
+  </div>
+
+  <h2 id="together">How they compose</h2>
+  <p>The stack isn't eight independent features — it's a pipeline where each stage's failure
+  becomes the next stage's input.</p>
+  <div class="card">
+    <p class="mb0 small">G1 makes the model's formula likely to be right. G2 makes its range
+    definitely right. G6 stops malformed writes reaching the sheet, and turns the ones that fail
+    into issues. G3 reports what really happened. G4 turns that report into a small,
+    high-precision issue list. G5 turns a non-empty issue list into another round. G7 makes sure a
+    usable step existed at all. G8 makes G7's decision visible. <strong>Remove any one and the
+    simulator in §3 produces a wrong number that nothing complains about</strong> — go to
+    <a href="breakit.html">§5</a> and do exactly that.</p>
+  </div>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/exp.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+document.addEventListener("lm:ready", function () {
+  document.getElementById("open-all").addEventListener("click", function () {
+    window.LMExp.expandAll(document, true);
+  });
+  document.getElementById("close-all").addEventListener("click", function () {
+    window.LMExp.expandAll(document, false);
+  });
+  // deep-link: #g4 opens that card
+  if (location.hash) {
+    var t = document.querySelector(location.hash);
+    if (t && t.classList.contains("exp")) {
+      t.classList.add("open");
+      t.querySelector(".exp-head").setAttribute("aria-expanded", "true");
+      window.LMHighlight.renderAll(t);
+    }
+  }
+  document.querySelectorAll(".stack-map a").forEach(function (a) {
+    a.addEventListener("click", function () {
+      var t = document.querySelector(a.getAttribute("href"));
+      if (t && !t.classList.contains("open")) {
+        t.classList.add("open");
+        t.querySelector(".exp-head").setAttribute("aria-expanded", "true");
+        window.LMHighlight.renderAll(t);
+      }
+    });
+  });
+});
+</script>
+</body>
+</html>

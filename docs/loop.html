@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Agent Loop · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  /* ---- simulator ---- */
+  .sim { border: 1px solid var(--border); border-radius: var(--radius);
+         background: var(--surface); overflow: hidden; margin-bottom: 22px; }
+  .sim-controls { display: flex; gap: 9px; align-items: center; flex-wrap: wrap;
+                  padding: 11px 13px; background: var(--surface-2);
+                  border-bottom: 1px solid var(--border); }
+  .sim-controls input[type=range] { width: 92px; accent-color: var(--accent); }
+  .gd-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer;
+               border: 1px solid var(--border); border-radius: 7px; padding: 5px 10px;
+               background: var(--surface); }
+  .gd-toggle b { color: var(--ok); }
+  .gd-toggle.off { border-color: var(--danger); }
+  .gd-toggle.off b { color: var(--danger); }
+
+  .sim-grid { display: grid; grid-template-columns: 168px minmax(0,1fr) minmax(0,300px); }
+  .sim-left { padding: 14px 13px; border-right: 1px solid var(--border); }
+  .sim-center { border-right: 1px solid var(--border); min-width: 0; }
+  .sim-right { min-width: 0; display: flex; flex-direction: column; }
+
+  .rc { display: flex; align-items: baseline; gap: 7px; }
+  .rc-num { font-family: var(--mono); font-size: 32px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .rc-lbl { font-size: 11px; color: var(--muted); }
+  .sim-status { margin: 9px 0 12px; font-size: 11.5px; font-weight: 700;
+                padding: 5px 8px; border-radius: 6px; background: var(--surface-2);
+                color: var(--muted); border: 1px solid var(--border); }
+  .sim-status.s-run { color: var(--accent); border-color: var(--accent); }
+  .sim-status.s-ok { color: var(--ok); border-color: var(--ok); }
+  .sim-status.s-danger { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+  .sim-meta div { display: flex; justify-content: space-between; gap: 6px;
+                  font-size: 11.5px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+  .sim-meta span { color: var(--muted); }
+  .sim-meta b { font-family: var(--mono); }
+  .sim-meta b.bad { color: var(--danger); }
+  .sim-thought { margin-top: 12px; font-size: 12px; line-height: 1.5; color: var(--text);
+                 font-style: italic; }
+  .sim-thought .q { display: block; font-style: normal; font-family: var(--mono);
+                    font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase;
+                    color: var(--accent); margin-bottom: 3px; }
+
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .tabs button { border: 0; border-radius: 0; background: transparent; font-size: 11.5px;
+                 padding: 7px 13px; border-bottom: 2px solid transparent; font-family: var(--mono); }
+  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); background: var(--surface); }
+
+  .gridwrap { overflow-x: auto; padding: 10px; }
+  table.sheet { border-collapse: collapse; font-family: var(--mono); font-size: 10.5px; width: auto; }
+  table.sheet th, table.sheet td { border: 1px solid var(--border); padding: 3px 6px;
+                                   white-space: nowrap; text-align: left; }
+  table.sheet thead th { background: var(--surface-2); color: var(--muted); font-size: 9.5px;
+                         text-align: center; position: static; text-transform: none; letter-spacing: 0; }
+  table.sheet th.rh { background: var(--surface-2); color: var(--muted); font-size: 9.5px;
+                      text-align: center; width: 22px; }
+  table.sheet td.num { text-align: right; }
+  table.sheet td.hdr { background: var(--surface-2); font-weight: 700; color: var(--text); }
+  table.sheet td.totalrow { background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+  table.sheet td.okcell { background: var(--ok-soft); color: var(--ok); }
+  table.sheet td.flagged { background: var(--warn-soft); color: var(--warn); }
+  table.sheet td.bad { background: var(--danger-soft); color: var(--danger); font-weight: 700; }
+  table.sheet td.just { outline: 2px solid var(--accent); outline-offset: -2px; animation: flash .6s ease; }
+  @keyframes flash { from { background: var(--accent); color: #fff; } }
+
+  .fbox { margin-top: 9px; font-family: var(--mono); font-size: 10.5px; line-height: 1.8;
+          color: var(--muted); border-top: 1px dashed var(--border); padding-top: 8px; }
+  .fbox b { color: var(--ok); font-weight: 400; }
+  .fbox .was { text-decoration: line-through; opacity: .6; }
+  .fbox .arw { color: var(--accent); }
+
+  .term-head { font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em;
+               text-transform: uppercase; color: var(--muted); padding: 7px 12px;
+               background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .term { flex: 1; overflow-y: auto; overflow-x: auto; max-height: 430px; min-height: 300px;
+          padding: 9px 11px; font-family: var(--mono); font-size: 10.5px; line-height: 1.55;
+          background: var(--bg); }
+  .tl { white-space: pre; color: var(--text); }
+  .tl.dim { color: var(--muted); }
+  .tl.ok { color: var(--ok); }
+  .tl.warn { color: var(--warn); }
+  .tl.danger { color: var(--danger); font-weight: 700; }
+  .tl.accent { color: var(--accent); }
+  .tl.round-sep { color: var(--muted); margin: 8px 0 3px; opacity: .7; }
+
+  .sim-ann { padding: 15px 17px; border-top: 1px solid var(--border); font-size: 14px;
+             line-height: 1.6; background: var(--surface-2); }
+  .sim-ann .ann-t { font-weight: 700; font-size: 12px; text-transform: uppercase;
+                    letter-spacing: .07em; margin-bottom: 6px; }
+  .sim-ann.tone-idle .ann-t { color: var(--muted); }
+  .sim-ann.tone-ok { background: var(--ok-soft); } .sim-ann.tone-ok .ann-t { color: var(--ok); }
+  .sim-ann.tone-danger { background: var(--danger-soft); } .sim-ann.tone-danger .ann-t { color: var(--danger); }
+  .sim-ann.pulse { box-shadow: inset 0 0 0 2px var(--danger); animation: pl 1.1s ease 2; }
+  @keyframes pl { 50% { box-shadow: inset 0 0 0 5px var(--danger); } }
+
+  .sim-final { padding: 15px 17px; border-top: 1px solid var(--border); }
+  .fin-t { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em;
+           color: var(--muted); font-weight: 700; margin-bottom: 9px; }
+  .fin-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: baseline;
+             padding: 6px 10px; border-radius: 6px; margin-bottom: 5px; font-size: 13px; }
+  .fin-row b { font-family: var(--mono); font-size: 15px; }
+  .fin-row em { font-style: normal; font-size: 11px; font-family: var(--mono); }
+  .fin-row.ok { background: var(--ok-soft); } .fin-row.ok b, .fin-row.ok em { color: var(--ok); }
+  .fin-row.bad { background: var(--danger-soft); } .fin-row.bad b, .fin-row.bad em { color: var(--danger); }
+
+  @media (max-width: 1100px) {
+    .sim-grid { grid-template-columns: 1fr; }
+    .sim-left, .sim-center { border-right: 0; border-bottom: 1px solid var(--border); }
+    .term { max-height: 260px; min-height: 200px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    table.sheet td.just, .sim-ann.pulse { animation: none; }
+  }
+  .toolvocab { display: grid; grid-template-columns: 108px 1fr; gap: 4px 14px; font-size: 13.5px; }
+  .toolvocab code { font-size: 12.5px; }
+</style>
+</head>
+<body data-section="loop">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 3 of 13 · core</p>
+  <h1>The Agent Loop ★</h1>
+  <p class="lede">This is the system. Everything else is either feeding this loop or constraining
+  it. Run the simulation first, then read — the text below will mean more once you've watched
+  round 5 refuse to finish.</p>
+
+  <h2 id="sim">Simulator — "Build a GST summary for the Sales Register"</h2>
+  <p class="small muted">A scripted replay of a real run, modelled on the actual round structure.
+  <b>Step</b> is the default; use <kbd>→</kbd> to advance. The <b>Guardrails</b> switch replays the
+  same task with G1, G2 and G4 disabled.</p>
+
+  <div id="sim-root"></div>
+
+  <div class="callout warn">
+    <p class="callout-title">If you only remember one thing from this page</p>
+    <p class="mb0">In round 5 the model emitted <code>finish</code> and the app <strong>refused
+    it</strong>. Termination is decided by <code>issues[]</code>, which is computed by the app from
+    what the sheet actually did — not by the model's own opinion of its work.</p>
+  </div>
+
+  <h2 id="round">The anatomy of one round</h2>
+  <p>A round is a full circuit: frontend → backend → model → tools → live sheet → back into the
+  transcript. Nothing is stored server-side; the backend is stateless and the frontend owns the
+  loop.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Step</th><th>Where</th><th>What</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>AISidebar/index.tsx:580</code></td><td><code>buildContext()</code> profiles the sheets — headers, per-column stats over <em>all</em> rows, a row sample, and the <code>columnMap</code></td></tr>
+        <tr><td>2</td><td><code>index.tsx:590</code></td><td><code>agentStep()</code> → <code>POST /api/ai/agent-step</code> with <code>{prompt, context, transcript, existingSheets, round}</code></td></tr>
+        <tr><td>3</td><td><code>ai.py:570</code></td><td><code>handle_agent_step</code> assembles the user message: overview + existing sheets + task + <b>the last 20 transcript turns</b></td></tr>
+        <tr><td>4</td><td><code>ai.py:622</code></td><td><code>llm_router.complete(…, validate=_returns_tools)</code> — key rotation and provider failover happen here</td></tr>
+        <tr><td>5</td><td><code>index.tsx:622</code></td><td><code>executeAgentTools()</code> runs the tools against the live Univer sheet</td></tr>
+        <tr><td>6</td><td><code>sheetBridge.ts:765</code></td><td>every write is read back; three checks run; findings go into <code>issues[]</code></td></tr>
+        <tr><td>7</td><td><code>index.tsx:638</code></td><td>the real results are appended to the transcript, and the loop repeats</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="vocab">The tool vocabulary</h2>
+  <p>Seven tools. That's the entire action space the model has. Anything it wants to do to the
+  workbook must be expressible as one of these.</p>
+
+  <div class="card">
+    <div class="toolvocab">
+      <code>read</code><span>Returns actual values, <em>computed</em> display values, and the <code>columns:</code> map for that range. The prompt requires reading before writing any formula.</span>
+      <code>write</code><span>One cell. Value or formula.</span>
+      <code>write_many</code><span>A 2D array into a range. Dimensions must match exactly — <code>applyActions</code> throws otherwise, because Univer silently ignores a mismatch.</span>
+      <code>style</code><span>bold / fontSize / fontColor / backgroundColor / horizontalAlign / italic / underline.</span>
+      <code>add_sheet</code><span>Idempotent — reuses an existing sheet of that name.</span>
+      <code>merge</code><span>Merge a range.</span>
+      <code>finish</code><span>A <em>request</em> to terminate, carrying a summary. Granted only if <code>issues[]</code> is empty.</span>
+    </div>
+  </div>
+
+  <p>Everything except <code>read</code> and <code>finish</code> is translated into the pre-existing
+  <code>Action</code> shape by <code>toolToAction</code> — deliberately, so that the deterministic
+  guardrails written for the older path apply to the agent path unchanged.</p>
+
+  <div class="code" data-file="frontend/src/services/sheetBridge.ts" data-lines="671-689" data-lang="ts" data-em="671,672,673">
+    <script type="text/x-code">
+// Translate one agent tool into the existing Action shape (so all the deterministic
+// guardrails — boundWholeColumnRefs, dimension checks, idempotent add_sheet, setHAlign
+// — apply unchanged). Returns null for non-write tools (read/finish handled elsewhere).
+function toolToAction(t: AgentTool): Action | null {
+  switch (t.tool) {
+    case "write":
+      return { type: "set_value", range: t.range, value: t.value, sheetName: t.sheet }
+    case "write_many":
+      return { type: "set_values", range: t.range, values: t.values, sheetName: t.sheet }
+    case "style":
+      return { type: "set_style", range: t.range, style: t.style, sheetName: t.sheet }
+    case "add_sheet":
+      return { type: "add_sheet", sheetName: t.sheet }
+    case "merge":
+      return { type: "merge_cells", range: t.range, sheetName: t.sheet }
+    default:
+      return null
+  }
+}
+    </script>
+  </div>
+
+  <h2 id="transcript">The transcript is the memory</h2>
+  <p>The backend keeps nothing between rounds. All continuity lives in an array the frontend
+  builds and re-sends:</p>
+  <ul>
+    <li>After the model answers: <code>{role:"assistant", content: JSON.stringify({thought, tools})}</code></li>
+    <li>After execution: <code>{role:"tool", content: &lt;the real result text&gt;}</code></li>
+  </ul>
+  <p>The backend takes the <strong>last 20</strong> turns (<code>ai.py:589</code>) to bound tokens.
+  So a very long run can lose its early context — that's a real limit, not a subtlety.</p>
+
+  <div class="callout">
+    <p class="callout-title">Why this matters more than it sounds</p>
+    <p class="mb0">The <code>role:"tool"</code> entries contain the literal warning strings —
+    <code>⚠ references a sheet that does NOT exist</code>. The model doesn't self-correct because
+    it's clever. It self-corrects because the app <em>told it the truth in text it will read next
+    turn.</em></p>
+  </div>
+
+  <h2 id="bounds">The bounds: round cap, wall clock, no-progress guard</h2>
+
+  <div class="grid3">
+    <div class="card card-tight">
+      <h4 style="margin-top:0">Round cap</h4>
+      <p class="small mb0"><code>getAgentRounds()</code> — slider 3–20, <b>default 10</b>
+      (<code>settings.ts:13-26</code>). A <strong>safety ceiling, not a target.</strong> A plain
+      question is 1–2 rounds; a full dashboard 10–18.</p>
+    </div>
+    <div class="card card-tight">
+      <h4 style="margin-top:0">Wall clock</h4>
+      <p class="small mb0"><code>AGENT_BUDGET_MS = 180_000</code> (<code>settings.ts:38</code>).
+      Checked at the top of each round. On expiry the loop stops <em>gracefully</em> and keeps
+      everything already applied.</p>
+    </div>
+    <div class="card card-tight">
+      <h4 style="margin-top:0">No-progress guard</h4>
+      <p class="small mb0">The forced retry fires <b>once per distinct issue set</b>. If the model
+      fails to fix the same problems twice, the app stops forcing and accepts the finish.</p>
+    </div>
+  </div>
+
+  <h2 id="termination">App-controlled termination — the actual code</h2>
+  <p>This is the block to be able to talk through line by line. Note the third condition on line
+  646 — that's the no-progress guard, and it's the part most people miss.</p>
+
+  <div class="code" data-file="frontend/src/components/AISidebar/index.tsx" data-lines="641-662" data-lang="ts" data-em="644,645,646,647,657">
+    <script type="text/x-code">
+if (batch.finished) {
+  finalSummary = batch.summary
+  const issueKey = [...batch.issues].sort().join("|")
+  // App-controlled done: if verification still flags problems AND we have rounds
+  // left AND we haven't already failed to fix this same set, force one more pass.
+  if (batch.issues.length && round < maxRounds && issueKey !== lastForcedIssueKey) {
+    lastForcedIssueKey = issueKey
+    steps.push({ icon: "🔁", label: `Verify: ${batch.issues.length} to fix — one more pass`, tone: "warn" })
+    render()
+    transcript.push({
+      role: "tool",
+      content:
+        "You called finish, but verification still found problems: " +
+        batch.issues.join("; ") +
+        ". Fix EXACTLY those cells (re-read the source range to find the mistake), then finish again.",
+    })
+    continue
+  }
+  finished = true
+  steps.push({ icon: "👁", label: batch.issues.length ? "Verified — some cells flagged" : "Verified — clean", tone: batch.issues.length ? "warn" : "ok" })
+  break
+}
+    </script>
+  </div>
+
+  <div class="callout warn">
+    <p class="callout-title">Be precise about this in the interview</p>
+    <p class="mb0">Don't say "the app won't let it finish until it's correct." Say: <em>"the app
+    forces one corrective round per distinct issue set; if the model can't clear them, the loop
+    accepts the finish and the flagged cells are surfaced rather than hidden."</em> Overclaiming
+    the guarantee is worse than describing the real, bounded one.</p>
+  </div>
+
+  <h2 id="prompt">What the system prompt actually demands</h2>
+  <p><code>AGENT_SYSTEM</code> (<code>ai.py:134-237</code>) is about 100 lines. The part that
+  carries the most weight:</p>
+
+  <div class="code" data-file="backend/routers/ai.py" data-lines="190-198" data-lang="py" data-em="190,194,195">
+    <script type="text/x-code">
+GROUND EVERY FORMULA ON THE COLUMN MAP (this prevents the #1 error — summing the wrong column):
+- You are given a "columnMap" per sheet in the overview (e.g. "A=Date | … | I=Taxable Value |
+  K=CGST | L=SGST | M=IGST | N=Invoice Total"), and every read returns a "columns:" line for
+  the columns it covers. Before writing ANY formula, look up each column LETTER you need from
+  that map. Never assume an index — CGST=K and SGST=L are one letter apart; a single slip makes
+  =SUMIF(...) total the wrong column and the number comes out wrong but not obviously broken.
+- After you edit, the write read-back is your check. If a value looks off versus the overview's
+  column sum, you mapped a column wrong — re-read that column's header and fix it. Editing one
+  cell does NOT change other columns' letters, so do not "shift" a formula that was already right.
+    </script>
+  </div>
+
+  <div class="callout danger">
+    <p class="callout-title">Your own hard rule — worth stating unprompted</p>
+    <p class="mb0">General grounding rules in the prompt are fine. <strong>Per-task recipes are
+    forbidden.</strong> "Use whole-column refs" and "ground on the column map" are behavioural
+    rules that generalise. "For a KPI dashboard, do X" is a hack that makes the demo pass and the
+    next task fail. If a failure can only be fixed by teaching the prompt about that specific task,
+    the architecture is wrong, not the prompt.</p>
+  </div>
+
+  <blockquote class="say">
+    <p class="mb0">"Each round the model gets the sheet overview, the task, and the transcript of
+    what it already tried plus the real results. It returns a thought and a list of tools. The app
+    runs them against the live sheet, reads the cells back, and appends what actually computed. It
+    ends when the model emits <code>finish</code> <em>and</em> the app's verify comes back empty —
+    otherwise the app injects the specific failures and forces another round."</p>
+  </blockquote>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/loopsim.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+document.addEventListener("lm:ready", function () {
+  window.LMLoopSim.build(document.getElementById("sim-root"));
+});
+</script>
+</body>
+</html>

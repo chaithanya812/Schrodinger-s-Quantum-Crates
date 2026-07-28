@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Self-Test · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .qz-top { display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+            position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 3; }
+  .qz-prog { flex: 1; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+  .qz-prog i { display: block; height: 100%; background: var(--accent); transition: width .25s; }
+  .qz-c { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  .qz-prev { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+
+  .qz-q { border: 1px solid var(--border); border-radius: var(--radius);
+          background: var(--surface); padding: 17px 19px; margin-bottom: 15px; }
+  .qz-h { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; flex-wrap: wrap; }
+  .qz-n { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent);
+          border: 1px solid var(--accent); border-radius: 50%; width: 25px; height: 25px;
+          display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .qz-sec { font-size: 11.5px; color: var(--muted); }
+  .qz-type { margin-left: auto; font-family: var(--mono); font-size: 9.5px;
+             text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+             border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; }
+  .qz-text { font-size: 15.5px; line-height: 1.55; margin-bottom: 13px; }
+
+  .qz-opts { display: flex; flex-direction: column; gap: 7px; }
+  .qz-opt { display: flex; gap: 11px; align-items: flex-start; text-align: left;
+            padding: 11px 13px; font-weight: 400; font-size: 14px; line-height: 1.5; }
+  .qz-opt:disabled { opacity: 1; cursor: default; }
+  .qz-k { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--muted);
+          border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; flex: 0 0 auto; }
+  .qz-opt.is-right { border-color: var(--ok); background: var(--ok-soft); }
+  .qz-opt.is-right .qz-k { color: var(--ok); border-color: var(--ok); }
+  .qz-opt.is-wrong { border-color: var(--danger); background: var(--danger-soft); }
+  .qz-opt.is-wrong .qz-k { color: var(--danger); border-color: var(--danger); }
+
+  .qz-fill { display: flex; gap: 8px; flex-wrap: wrap; }
+  .qz-fill input { flex: 1; min-width: 190px; background: var(--bg); color: var(--text);
+                   border: 1px solid var(--border); border-radius: 7px; padding: 9px 12px;
+                   font-family: var(--mono); font-size: 13px; }
+  .qz-fill input:focus { outline: none; border-color: var(--accent); }
+  .qz-fill input.is-right { border-color: var(--ok); color: var(--ok); }
+  .qz-fill input.is-wrong { border-color: var(--danger); color: var(--danger); }
+  .qz-recall textarea { width: 100%; background: var(--bg); color: var(--text);
+                        border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px;
+                        font-family: var(--sans); font-size: 14px; line-height: 1.55;
+                        margin-bottom: 8px; resize: vertical; }
+  .qz-recall textarea:focus { outline: none; border-color: var(--accent); }
+
+  .qz-fb { display: none; }
+  .qz-fb.open { display: block; margin-top: 12px; padding: 13px 15px; border-radius: 8px;
+                font-size: 14px; line-height: 1.6; }
+  .qz-fb.right { background: var(--ok-soft); border-left: 3px solid var(--ok); }
+  .qz-fb.wrong { background: var(--danger-soft); border-left: 3px solid var(--danger); }
+  .qz-fb.recall { background: var(--surface-2); border-left: 3px solid var(--accent); }
+  .fb-h { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em;
+          font-weight: 700; margin-bottom: 6px; }
+  .qz-fb.right .fb-h { color: var(--ok); }
+  .qz-fb.wrong .fb-h { color: var(--danger); }
+  .qz-fb.recall .fb-h { color: var(--accent); }
+  .qz-fb p { margin: 0 0 9px; }
+  .fb-self { margin-top: 11px; padding-top: 10px; border-top: 1px dashed var(--border);
+             font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  .qz-score { border: 2px solid var(--accent); border-radius: var(--radius);
+              background: var(--surface); padding: 22px 24px; margin-top: 22px; }
+  .qz-big { display: flex; align-items: baseline; gap: 12px; margin-bottom: 9px; }
+  .qz-big b { font-family: var(--mono); font-size: 38px; color: var(--accent); line-height: 1; }
+  .qz-big span { font-family: var(--mono); font-size: 17px; color: var(--muted); }
+  .qz-msg { font-size: 15px; line-height: 1.55; margin-bottom: 16px; }
+  .qz-brk { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .qz-bar { display: grid; grid-template-columns: 175px 1fr 44px; gap: 10px; align-items: center;
+            text-decoration: none; color: var(--text); font-size: 12.5px;
+            background: var(--surface-2); border-radius: 6px; padding: 6px 11px; }
+  .qz-bar:hover { background: var(--border); }
+  .qz-bar i { height: 7px; border-radius: 4px; display: block; min-width: 2px; }
+  .qz-bar i.full { background: var(--ok); }
+  .qz-bar i.part { background: var(--warn); }
+  .qz-bar i.low { background: var(--danger); }
+  .qz-bar b { font-family: var(--mono); text-align: right; }
+  @media (max-width: 560px) {
+    .qz-bar { grid-template-columns: 1fr 40px; }
+    .qz-bar i { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body data-section="quiz">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 13 of 13</p>
+  <h1>Self-Test</h1>
+  <p class="lede">18 questions. None of them ask you to recall a line number — they ask whether you
+  understand why a decision was made. Wrong answers link back to the section they came from.</p>
+
+  <div class="callout">
+    <p class="mb0"><strong>Do this cold, then again after a break.</strong> The two free-recall
+    questions at the end are the ones that matter most — say your answer out loud before you type
+    it, then compare against the model answer. You're not trying to match the wording; you're
+    checking whether you produced the same <em>structure</em> of argument.</p>
+  </div>
+
+  <div id="quiz-root"></div>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+document.addEventListener("lm:ready", function () {
+  window.LMQuiz.build(document.getElementById("quiz-root"));
+});
+</script>
+</body>
+</html>

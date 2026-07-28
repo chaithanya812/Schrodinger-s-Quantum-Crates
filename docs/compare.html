@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>COS Comparison · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .cmpx { border: 1px solid var(--border); border-radius: var(--radius);
+          background: var(--surface); overflow: hidden; margin-bottom: 22px; }
+  .cx-head, .cx-row {
+    display: grid; grid-template-columns: 190px 1fr 1fr; gap: 14px;
+    padding: 11px 15px; align-items: start; }
+  .cx-head { background: var(--surface-2); border-bottom: 1px solid var(--border);
+             font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em;
+             color: var(--muted); font-weight: 700; position: sticky; top: 0; z-index: 2; }
+  .cx-head .lm { color: var(--accent); }
+  .cx-head .co { color: var(--warn); }
+  .cx-item { border-bottom: 1px solid var(--border); }
+  .cx-item:last-child { border-bottom: 0; }
+  .cx-row { width: 100%; background: transparent; border: 0; border-radius: 0;
+            text-align: left; cursor: pointer; font-size: 13.5px; line-height: 1.5; color: var(--text); }
+  .cx-row:hover { background: var(--surface-2); color: var(--text); }
+  .cx-c { display: flex; align-items: baseline; gap: 8px; font-weight: 650; }
+  .cx-c .caret { color: var(--muted); font-size: 10px; transition: transform .15s; flex: 0 0 auto; }
+  .cx-item.open .caret { transform: rotate(90deg); }
+  .cx-body { display: none; padding: 2px 15px 17px; }
+  .cx-item.open .cx-body { display: block; }
+  .cx-body p { font-size: 14px; margin: 0 0 10px; }
+  .cx-weaker { border-left: 3px solid var(--danger); background: var(--danger-soft);
+               padding: 11px 14px; border-radius: 0 8px 8px 0; font-size: 13.5px; line-height: 1.55; }
+  .cx-weaker b { display: block; color: var(--danger); font-size: 10.5px;
+                 text-transform: uppercase; letter-spacing: .07em; margin-bottom: 3px; }
+  .cx-item.key { background: var(--warn-soft); }
+  .cx-item.key .cx-row:hover { background: rgba(240,167,66,.2); }
+  .keytag { font-family: var(--mono); font-size: 9.5px; background: var(--warn); color: #14171c;
+            border-radius: 4px; padding: 1px 5px; font-weight: 700; letter-spacing: .04em; }
+  @media (max-width: 780px) {
+    .cx-head { display: none; }
+    .cx-row { grid-template-columns: 1fr; gap: 7px; }
+    .cx-row .cx-lm::before { content: "LedgerMind — "; color: var(--accent); font-weight: 700; }
+    .cx-row .cx-co::before { content: "COS — "; color: var(--warn); font-weight: 700; }
+  }
+</style>
+</head>
+<body data-section="compare">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 10 of 13</p>
+  <h1>COS Comparison</h1>
+  <p class="lede">Eight axes. Expand any row for how the two relate — and, where it applies, an
+  honest note on where your version is the weaker one. Volunteering those is the point of the
+  exercise.</p>
+
+  <div class="callout">
+    <p class="mb0"><strong>Framing that works:</strong> these are not competitors. COS is a
+    general-purpose validation layer that sits outside any model. LedgerMind is one vertical
+    application with verification built into its own loop. The interesting comparison isn't
+    "which is better" — it's <em>what each one can see</em>.</p>
+  </div>
+
+  <div class="row no-print" style="margin-bottom:14px">
+    <button type="button" id="open-all">Expand all</button>
+    <button type="button" id="close-all" class="ghost">Collapse all</button>
+  </div>
+
+  <div class="cmpx" id="cmp-root">
+    <div class="cx-head">
+      <span>Concept</span><span class="lm">LedgerMind</span><span class="co">Protofine's COS</span>
+    </div>
+  </div>
+
+  <h2 id="honest">The one-sentence version of each direction</h2>
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">Where yours is genuinely stronger</h4>
+      <p class="small mb0">The verification signal is <strong>symbolic execution against real
+      data</strong>, not a judgement about text. A formula either computes 587,000 or it doesn't.
+      That's a different <em>kind</em> of evidence, and it's available to you only because you own
+      the runtime.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Where theirs is genuinely stronger</h4>
+      <p class="small mb0">Verifier independence, a measured accuracy number, refusal as a
+      first-class behaviour, and audit-grade receipts. Every one of those is something you'd have
+      to build. Say so plainly — it costs nothing and it's obviously true.</p>
+    </div>
+  </div>
+
+  <blockquote class="say">
+    <p class="mb0">"They're solving a superset of my problem with a general tool, and I'm solving
+    one vertical with a specific one. The place they're clearly ahead is that their validator is
+    independent of the generator and mine isn't — mine is the same model checking its own work
+    against an execution signal. The place I have something unusual is that my check runs against
+    the actual data, so 'is this number right' is a question I can answer rather than estimate."</p>
+  </blockquote>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+(function () {
+  var ROWS = [
+    {
+      c: "Where the layer sits",
+      lm: "In-app, between the model and the spreadsheet",
+      co: "Model-agnostic proxy — swap the base URL",
+      body: "<p>Structurally different integration points. LedgerMind's checks are inside the loop, " +
+        "so they can <em>change the control flow</em> — a failed check forces another round. COS sits " +
+        "outside the model as a proxy, so it returns a judgement and the calling application decides " +
+        "what to do with it.</p>" +
+        "<p>The proxy position is the more general one by a wide margin: it works for any model, any " +
+        "application, no code changes. The in-loop position buys tighter coupling — you can act on the " +
+        "result automatically — at the cost of only ever working for this one app.</p>"
+    },
+    {
+      c: "Verification signal",
+      lm: "Symbolic execution — the formula runs against real data",
+      co: "Heuristic (~1 ms) + deep validation (~3 s)",
+      body: "<p>This is the sharpest difference and it's worth understanding precisely. LedgerMind " +
+        "doesn't <em>assess</em> a formula, it <strong>runs</strong> it and looks at what came out. " +
+        "That's evidence, not estimation — but only about the three things the verify actually " +
+        "checks.</p>" +
+        "<p>COS assesses <em>text</em>, with a cascade that trades latency for depth. It generalises " +
+        "to anything a model can emit; execution generalises to nothing outside a spreadsheet.</p>",
+      weak: "Execution only proves what you check for. LedgerMind's verify covers three conditions " +
+        "— errors, missing sheets, computed zero. A formula that runs cleanly and returns a plausible " +
+        "wrong number passes. So 'symbolic execution' is a stronger <em>kind</em> of signal applied to " +
+        "a much narrower <em>set</em> of questions."
+    },
+    {
+      c: "On low confidence",
+      lm: "Flags to the user; the agent is forced into another round",
+      co: "Refusal — the system outputs \"I don't know\"",
+      body: "<p>Both are forms of <em>selective prediction</em> — trading coverage for accuracy — but " +
+        "they resolve differently. COS can refuse: not answering is a valid, first-class outcome. " +
+        "LedgerMind always produces something; low confidence changes the <em>process</em> (another " +
+        "round) and then the <em>presentation</em> (a flagged cell).</p>" +
+        "<p>Refusal is the stronger safety property. It's also easier to offer when you're a layer " +
+        "rather than the product — a spreadsheet tool that frequently says 'I don't know' is a " +
+        "spreadsheet tool people stop opening.</p>",
+      weak: "LedgerMind has no abstention primitive at all. The worst case is a flagged cell the user " +
+        "may not notice, where the right behaviour would be to refuse to write the value. That's a " +
+        "real design gap, not a trade-off."
+    },
+    {
+      c: "Auditability",
+      lm: "The formula stays live in the cell — recomputable forever",
+      co: "Receipts — signed, audit-grade validation logs",
+      body: "<p>Two genuinely different notions of audit. LedgerMind's artefact is <strong>the " +
+        "formula itself</strong>: it's still in the cell, a CA can click it, read it, and recompute " +
+        "it next year against changed data. The audit trail is the working, not a record of the " +
+        "working.</p>" +
+        "<p>COS's receipts prove <strong>that validation happened</strong>, when, and with what " +
+        "result — which is what a regulator or a compliance team actually needs. These are " +
+        "complementary, not competing: one shows the reasoning, the other proves the process.</p>",
+      weak: "There's no signed record of what was checked or when. If a filing were disputed, " +
+        "LedgerMind can show the formula but cannot prove which verification ran at the time."
+    },
+    {
+      c: "Verifier independence",
+      key: true,
+      lm: "❌ The same model generates and self-checks",
+      co: "✅ An independent validation layer",
+      body: "<p><strong>The most important row, and the one to raise yourself.</strong></p>" +
+        "<p>LedgerMind's deterministic checks are code and therefore genuinely independent — " +
+        "<code>missingRefSheets</code> has no opinions. But the loop's higher-level judgement (what " +
+        "does this flagged zero mean, what should I write instead) is made by the same model that " +
+        "produced the error. Errors uncorrelated with generation get caught; correlated ones don't.</p>" +
+        "<p>COS is independent by construction: a different system, trained differently, with no " +
+        "stake in the output being right. That's the property you'd need to buy or build.</p>",
+      weak: "This is the clearest place LedgerMind is weaker, full stop. See " +
+        "<a href='limits.html'>Honest Limit #1</a> — and the fix (a second, deterministic " +
+        "computation path over the raw data) is the next thing worth building."
+    },
+    {
+      c: "Domain",
+      lm: "One vertical — Indian GST and accounting",
+      co: "General-purpose, any high-stakes deployment",
+      body: "<p>The classic depth-versus-breadth split. LedgerMind knows GST 2.0 slabs are 5/18/40, " +
+        "that a GSTIN is 15 characters with the state code in the first two, that reconciliation " +
+        "matching must be case-insensitive and skip total rows. None of that transfers.</p>" +
+        "<p>COS knows none of it and doesn't need to — and <code>/rules</code> is exactly the " +
+        "mechanism by which an organisation would add it. That's the more scalable answer to domain " +
+        "knowledge than hardcoding a vertical.</p>"
+    },
+    {
+      c: "Measured on",
+      lm: "A manual test plan + pandas ground truth",
+      co: "HaluBench · F1 0.805 · false certainty 52.4% → 0%",
+      body: "<p>Not a close comparison, and pretending otherwise would be the wrong move. COS quotes " +
+        "results on a public benchmark. LedgerMind has fixture workbooks and a document of expected " +
+        "answers computed with pandas — real ground truth, but it needs a human to run and produces " +
+        "no score.</p>" +
+        "<p>Worth knowing precisely: HaluBench measures <em>faithfulness to a provided passage</em>. " +
+        "It <strong>does</strong> include finance. LedgerMind's characteristic failure is a different " +
+        "kind — arithmetically wrong against a dataset, not unfaithful to a passage.</p>",
+      weak: "There is no accuracy number for LedgerMind and you should not invent one. " +
+        "See <a href='limits.html'>Honest Limit #5</a>."
+    },
+    {
+      c: "Deployment",
+      lm: "Local-first — data never leaves the machine",
+      co: "Proxy, with a VPC option for regulated buyers",
+      body: "<p>For Indian CA firms, local-first isn't a privacy feature — it's the precondition for " +
+        "the conversation. Client financials plus ICAI expectations plus the IT Act make any " +
+        "cloud-based tool a liability discussion with every client.</p>" +
+        "<p>COS's VPC option addresses the same buyer concern from the other direction. The " +
+        "underlying observation is identical: <strong>in high-stakes verticals, where the data goes " +
+        "is a product decision, not an infrastructure one.</strong></p>"
+    }
+  ];
+
+  var root = document.getElementById("cmp-root");
+  root.insertAdjacentHTML("beforeend", ROWS.map(function (r, i) {
+    return '<div class="cx-item' + (r.key ? " key" : "") + '" data-i="' + i + '">' +
+      '<button type="button" class="cx-row" aria-expanded="false" aria-controls="cxb' + i + '">' +
+        '<span class="cx-c"><span class="caret" aria-hidden="true">▶</span>' + r.c +
+          (r.key ? ' <span class="keytag">KEY ROW</span>' : "") + "</span>" +
+        '<span class="cx-lm">' + r.lm + "</span>" +
+        '<span class="cx-co">' + r.co + "</span>" +
+      "</button>" +
+      '<div class="cx-body" id="cxb' + i + '">' + r.body +
+        (r.weak ? '<div class="cx-weaker"><b>Where LedgerMind is weaker</b>' + r.weak + "</div>" : "") +
+      "</div></div>";
+  }).join(""));
+
+  root.addEventListener("click", function (e) {
+    var b = e.target.closest(".cx-row");
+    if (!b) return;
+    var item = b.closest(".cx-item");
+    var open = item.classList.toggle("open");
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  function all(open) {
+    root.querySelectorAll(".cx-item").forEach(function (it) {
+      it.classList.toggle("open", open);
+      it.querySelector(".cx-row").setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+  document.getElementById("open-all").addEventListener("click", function () { all(true); });
+  document.getElementById("close-all").addEventListener("click", function () { all(false); });
+})();
+</script>
+</body>
+</html>

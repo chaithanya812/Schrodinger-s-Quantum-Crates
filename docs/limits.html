@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Honest Limits · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .lim { border: 1px solid var(--warn); border-left-width: 4px; border-radius: 0 var(--radius) var(--radius) 0;
+         background: var(--warn-soft); padding: 17px 20px; margin-bottom: 16px; }
+  .lim.major { border-width: 2px; border-left-width: 6px; padding: 22px 24px; }
+  .lim-n { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--warn);
+           letter-spacing: .08em; text-transform: uppercase; margin-bottom: 5px; }
+  .lim h3 { margin: 0 0 9px; font-size: 17px; }
+  .lim.major h3 { font-size: 21px; }
+  .lim p { margin: 0 0 11px; }
+  .lim p:last-child { margin-bottom: 0; }
+  .lim .next { border-top: 1px dashed var(--warn); margin-top: 13px; padding-top: 11px;
+               font-size: 13.5px; }
+  .lim .next b { color: var(--warn); }
+
+  .vg { border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); overflow: hidden; margin: 18px 0; }
+  .vg-head { padding: 11px 15px; background: var(--surface-2);
+             border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .vg-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px,1fr));
+             gap: 8px; padding: 13px; }
+  .vg-pick button { text-align: left; padding: 11px 13px; font-weight: 500; font-size: 13px; }
+  .vg-pick button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .vg-out { padding: 15px 17px; border-top: 1px solid var(--border); }
+  .vg-flow { display: grid; grid-template-columns: 1fr 26px 1fr; gap: 10px; align-items: center;
+             margin-bottom: 13px; }
+  .vg-box { border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px;
+            background: var(--surface-2); font-size: 13px; }
+  .vg-box b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
+              color: var(--muted); margin-bottom: 4px; }
+  .vg-arrow { text-align: center; color: var(--muted); font-size: 17px; }
+  .vg-verdict { padding: 12px 15px; border-radius: 8px; font-size: 14.5px; line-height: 1.55; }
+  .vg-verdict.caught { background: var(--ok-soft); border-left: 3px solid var(--ok); }
+  .vg-verdict.missed { background: var(--danger-soft); border-left: 3px solid var(--danger); }
+  .vg-verdict b { display: block; margin-bottom: 4px; }
+  .vg-verdict.caught b { color: var(--ok); }
+  .vg-verdict.missed b { color: var(--danger); }
+  @media (max-width: 620px) {
+    .vg-flow { grid-template-columns: 1fr; }
+    .vg-arrow { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body data-section="limits">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 8 of 13</p>
+  <h1>Honest Limits</h1>
+  <p class="lede">These are things to <strong>volunteer</strong>, not confess. An engineer who can
+  name the boundary of their own system's guarantees is signalling something a demo can't: that
+  they know what the guarantee actually is.</p>
+
+  <div class="callout">
+    <p class="mb0"><strong>How to deliver these.</strong> Not apologetically, and not as a list.
+    Pick one, state it in a sentence, say what you'd do about it, and stop. Limit #1 is the one
+    worth raising unprompted — it's the most interesting thing about the architecture and it leads
+    straight into a real conversation about verification.</p>
+  </div>
+
+  <div class="lim major">
+    <div class="lim-n">Limit 1 · the important one</div>
+    <h3>The verifier is not independent of the generator</h3>
+    <p>The same model writes the formula and, one round later, judges the result. The app supplies
+    an <em>execution</em> signal — what the cell actually computed — but the <em>interpretation</em>
+    of that signal is done by the model that produced the mistake.</p>
+    <p>This works for errors that are <strong>uncorrelated</strong> with how the model generates:
+    typos, transpositions, slips. It is structurally blind to errors that are
+    <strong>correlated</strong> — where the same wrong belief drives both the writing and the
+    checking.</p>
+
+    <div class="vg">
+      <div class="vg-head">Pick an error and trace it through the loop. Ask yourself first whether
+      it gets caught.</div>
+      <div class="vg-pick" id="vg-pick"></div>
+      <div class="vg-out" id="vg-out"></div>
+    </div>
+
+    <p>Note that the three deterministic checks in G4 <em>are</em> independent — they're code, not
+    a model. That's exactly why they're the part that works. The dependency creeps in at the next
+    step: deciding what a flagged zero <em>means</em>, and how to fix it.</p>
+
+    <div class="next"><b>What I'd do about it:</b> introduce a signal the generator can't
+    rationalise. Two obvious candidates — recompute the same figure by a second, independent route
+    (a pandas-side calculation over the raw data, compared to the sheet's value), or have a
+    <em>different</em> model do the checking so the failure modes decorrelate. The first is
+    cheaper, deterministic, and fits the local-first constraint. It's the thing I'd build next.</div>
+  </div>
+
+  <div class="lim">
+    <div class="lim-n">Limit 2</div>
+    <h3>Conservative verify is deliberately shallow — three checks, and that's all</h3>
+    <p>Formula errors, missing-sheet references, computed zero. It cannot catch a formula that is
+    syntactically valid, references real sheets, and returns a plausible non-zero number that is
+    semantically wrong. That is a large and important space of errors, and the guardrails do not
+    cover it.</p>
+    <p>The shallowness is a choice, not an oversight — a blanket "SUM=0 is wrong" rule is
+    explicitly forbidden because legitimate zeros exist (a GST slab with no invoices this period).
+    A verifier with poor precision floods the user with false alarms and gets ignored, at which
+    point it protects nothing.</p>
+    <div class="next"><b>What I'd do about it:</b> range checks against the context overview's own
+    column stats, which are already computed over every row. If a written total differs from the
+    known column sum by more than a tolerance, flag it. That's a real semantic check and the data
+    for it is already in memory.</div>
+  </div>
+
+  <div class="lim">
+    <div class="lim-n">Limit 3</div>
+    <h3>Value-stored-as-text is still open on weak models</h3>
+    <p><a href="bugs.html">Bug 4</a>. A cell displaying <code>₹782,887</code> that is stored as a
+    string is skipped by <code>SUM</code> without complaint. The current mitigation is an
+    instruction in the system prompt telling the model to detect and overwrite it — which is a
+    prompt-level fix for a data-level problem, and strong models comply more reliably than weak
+    ones.</p>
+    <p>Be precise about the category: this is <strong>not a guardrail</strong>. It's a hope. The
+    read-back returns display values, so the type difference is invisible in the transcript.</p>
+    <div class="next"><b>What I'd do about it:</b> a type-consistency check in the read-back —
+    "this range mixes numbers and text" as an <code>issues[]</code> entry. Deterministic, cheap,
+    and it would move this from prompt to code.</div>
+  </div>
+
+  <div class="lim">
+    <div class="lim-n">Limit 4</div>
+    <h3>No multi-turn chat memory inside the agent loop</h3>
+    <p>The transcript is <strong>per task</strong>. Prior conversation turns are captured in
+    <code>handleSend</code> and passed to the Simple path, but <code>/agent-step</code> never
+    receives them — the agent sees the current prompt, the sheet overview, and its own tool history,
+    and nothing else.</p>
+    <p>So "now do the same for the Purchase Register" starts from zero. Also worth knowing:
+    <code>ai.py:589</code> truncates the transcript to the last 20 turns, so a very long run loses
+    its own early context too.</p>
+    <div class="next"><b>What I'd do about it:</b> fold a short summary of prior turns into the
+    agent's user message the same way <code>_history_preamble</code> already does for
+    <code>/prompt</code>. The function exists; it just isn't wired into this route.</div>
+  </div>
+
+  <div class="lim">
+    <div class="lim-n">Limit 5 · say this one carefully</div>
+    <h3>There is no accuracy metric for LedgerMind</h3>
+    <p>The repo contains two pytest files — one over router attempt-planning, one over extraction
+    layout. Neither evaluates agent accuracy. The handoff references a
+    <code>scratchpad/test_agent_e2e.py</code> that ran the real loop against a fixture workbook and
+    compared KPIs to pandas ground truth; <strong><code>scratchpad/</code> is not in the
+    repo</strong>.</p>
+    <p>What exists instead is a manual test plan with expected answers computed from a real
+    workbook. That's a fixture set, not an eval harness — it needs a person to run it.</p>
+    <p><strong>So: do not quote an accuracy number.</strong> If asked how well it works, the honest
+    answer is "I don't have a number, and that's the biggest gap in the project." Volunteering that
+    is far stronger than being caught with an unsupported figure — especially in a conversation
+    about a company whose entire product is measurement.</p>
+    <div class="next"><b>What I'd do about it:</b> the pieces are already there — fixture workbooks,
+    a ground-truth doc, and <code>chat_capture</code> recording real runs. Turning that into a
+    scored regression suite is a day of work and it's the first thing I'd do.</div>
+  </div>
+
+  <div class="lim">
+    <div class="lim-n">Limit 6 · not a code bug</div>
+    <h3>Free-tier rate limits throttle large builds</h3>
+    <p>OpenRouter's free-models-per-day cap and Groq's tokens-per-minute budget will interrupt a
+    long dashboard build. Three OpenRouter keys auto-rotate, and the router fails over, but a
+    fully-exhausted free tier ends the run. Operational, not architectural — mention it only if
+    asked why a demo stalled.</p>
+  </div>
+
+  <h2 id="frame">How to hold all six at once</h2>
+  <div class="card">
+    <p>The guardrails give you a <strong>bounded</strong> guarantee, and being able to state the
+    bound precisely is the whole point:</p>
+    <p class="mb0"><em>"Formulas that error, reference a missing sheet, or compute zero will be
+    caught and the model gets one forced round to fix them. Formulas that are wrong in a
+    plausible, non-zero way will not be caught — and I know that."</em></p>
+  </div>
+
+  <blockquote class="say">
+    <p class="mb0">"The limit I'd raise first is that my verifier isn't independent of my generator.
+    The same model writes and checks. The deterministic parts — did it error, does that sheet
+    exist, did it compute zero — are code, so those hold. But interpreting a flagged result is done
+    by the model that made the mistake, and that only helps for errors uncorrelated with how it
+    generates. The fix is a second, independent computation path, and that's what I'd build next."</p>
+  </blockquote>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+(function () {
+  var CASES = [
+    {
+      k: "typo",
+      label: "A transposed sheet name",
+      detail: "'Sales Regsiter'!K:K",
+      gen: "Model writes <code>=SUM('Sales Regsiter'!K:K)</code>. Its intent was right; its fingers weren't.",
+      chk: "The check is <b>code</b>: <code>missingRefSheets</code> asks the workbook whether a sheet called <em>Sales Regsiter</em> exists. It doesn't.",
+      caught: true,
+      why: "<b>Caught — and this is the easy case.</b> The error is uncorrelated with the model's beliefs. " +
+           "The model believed the correct thing and produced the wrong string, so an independent, " +
+           "deterministic check catches it immediately. Every guardrail in the stack is good at this class."
+    },
+    {
+      k: "wrongcol",
+      label: "A confidently wrong column belief",
+      detail: "the model believes CGST is column L",
+      gen: "Model writes <code>=SUM('Sales Register'!L:L)</code> for total CGST, because it believes L is the CGST column.",
+      chk: "Read-back returns <code>47,185</code>. Not an error. Not zero. The sheet exists. G4 passes, cleanly. " +
+           "Then the model is asked to judge the result — using <b>the same belief</b> that produced it. It sees 47,185, " +
+           "expects roughly that, and confirms its own work.",
+      caught: false,
+      why: "<b>Missed — this is the correlated case, and it's the whole limit.</b> The wrong belief drives both " +
+           "the writing and the checking, so self-review adds no information at all. " +
+           "G1 exists to stop this belief forming in the first place — which tells you something important: " +
+           "<b>the stack defends against correlated errors by prevention, not detection</b>, because detection is unavailable."
+    },
+    {
+      k: "criteria",
+      label: "A SUMIF criteria mismatch",
+      detail: "criteria 40 against stored 0.40",
+      gen: "Model writes <code>=SUMIF(…J:J, 40, …I:I)</code>. Its belief about the column is right; its belief about the stored <em>format</em> is wrong.",
+      chk: "Read-back returns <code>0</code>. The zero check fires — <b>code again, not judgement</b> — and blocks <code>finish</code>. " +
+           "The model is handed the specific cell and told to fix it.",
+      caught: true,
+      why: "<b>Caught, but note how narrowly.</b> It was caught only because the wrong answer happened to be <em>zero</em>. " +
+           "Had the rate column stored whole numbers and the model written <code>0.4</code>, the SUMIF would have matched " +
+           "a different slab and returned a plausible non-zero total — and this would land in the missed column with case 2. " +
+           "The guardrail catches a <em>symptom</em>, not the error."
+    }
+  ];
+
+  var pick = document.getElementById("vg-pick");
+  var out = document.getElementById("vg-out");
+
+  pick.innerHTML = CASES.map(function (c, i) {
+    return '<button type="button" data-i="' + i + '"' + (i === 0 ? ' class="on"' : "") + '>' +
+      c.label + '<br><span class="tiny muted mono">' + c.detail + "</span></button>";
+  }).join("");
+
+  function show(i) {
+    var c = CASES[i];
+    var bs = pick.querySelectorAll("button");
+    for (var j = 0; j < bs.length; j++) bs[j].classList.toggle("on", j === i);
+    out.innerHTML =
+      '<div class="vg-flow">' +
+        '<div class="vg-box"><b>Generator — the model</b>' + c.gen + "</div>" +
+        '<div class="vg-arrow" aria-hidden="true">→</div>' +
+        '<div class="vg-box"><b>Verifier</b>' + c.chk + "</div>" +
+      "</div>" +
+      '<div class="vg-verdict ' + (c.caught ? "caught" : "missed") + '">' +
+        "<b>" + (c.caught ? "✓ Caught" : "✗ Not caught") + "</b>" + c.why + "</div>";
+  }
+
+  pick.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-i]");
+    if (b) show(Number(b.getAttribute("data-i")));
+  });
+  show(0);
+})();
+</script>
+</body>
+</html>

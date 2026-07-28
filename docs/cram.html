@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cram Mode · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  body { font-size: 15px; }
+  .cram-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+               margin-bottom: 22px; padding-bottom: 14px; border-bottom: 2px solid var(--accent); }
+  .cram-head h1 { margin: 0; font-size: 25px; }
+  .cram-head .spacer { flex: 1; }
+  .blk { margin-bottom: 26px; }
+  .blk > h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em;
+              color: var(--accent); border: 0; margin: 0 0 10px; padding: 0; }
+  .story-c { border-left: 3px solid var(--accent); background: var(--accent-soft);
+             padding: 15px 18px; border-radius: 0 8px 8px 0; }
+  .story-c p { margin: 0 0 8px; font-size: 15px; line-height: 1.55; }
+  .story-c p:last-child { margin-bottom: 0; }
+  .ones { display: grid; gap: 5px; }
+  .one { display: grid; grid-template-columns: 34px 1fr; gap: 11px; align-items: baseline;
+         padding: 8px 12px; background: var(--surface); border: 1px solid var(--border);
+         border-radius: 7px; font-size: 14px; line-height: 1.5; }
+  .one b { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  .lessons { display: grid; gap: 6px; }
+  .les { padding: 11px 14px; background: var(--ok-soft); border-left: 3px solid var(--ok);
+         border-radius: 0 7px 7px 0; font-size: 15px; font-weight: 600; line-height: 1.45; }
+  .lims { display: grid; gap: 5px; }
+  .lim1 { padding: 10px 13px; background: var(--warn-soft); border-left: 3px solid var(--warn);
+          border-radius: 0 7px 7px 0; font-size: 14px; line-height: 1.5; }
+  .lim1.top { border-left-width: 5px; font-weight: 600; }
+  .numbers { display: flex; gap: 8px; flex-wrap: wrap; }
+  .num { background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
+         padding: 8px 12px; font-size: 12.5px; }
+  .num b { display: block; font-family: var(--mono); font-size: 16px; color: var(--accent); }
+  .line { border: 2px solid var(--ok); background: var(--ok-soft); border-radius: 9px;
+          padding: 16px 18px; font-size: 16px; line-height: 1.55; }
+  .line b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .1em;
+            color: var(--ok); margin-bottom: 6px; }
+  .hide-answers .maskable { color: transparent; background: var(--surface-2);
+                            border-radius: 4px; user-select: none; }
+  .hide-answers .maskable:hover, .hide-answers .maskable:focus { color: inherit; background: transparent; }
+</style>
+</head>
+<body data-section="cram">
+<main class="content">
+<div class="content-inner">
+
+  <div class="cram-head">
+    <h1>⚡ Cram Mode</h1>
+    <span class="spacer"></span>
+    <button type="button" id="mask" class="no-print">Hide answers</button>
+    <button type="button" onclick="window.print()" class="ghost no-print">Print</button>
+  </div>
+
+  <div class="blk">
+    <h2>The 90-second story</h2>
+    <div class="story-c">
+      <p>LedgerMind is a local-first AI spreadsheet for Indian CA firms — React and Univer on the front, FastAPI on the back, no client data leaves the machine.</p>
+      <p>The interesting part isn't the chat, it's the layer between the model and the spreadsheet.</p>
+      <p>A model asked to total a GST register writes a formula that looks perfect and points at the wrong column — and a spreadsheet doesn't error on that. It shows you a number.</p>
+      <p>So the model's output is a proposal that has to be executed and checked, not an answer.</p>
+      <p>The agent runs a tool loop: read the real range, write a small batch, read back what computed, correct it. Seven tools: read, write, write_many, style, add_sheet, merge, finish.</p>
+      <p>Every read carries a column map — I=Taxable Value, K=CGST, L=SGST — so it never counts columns.</p>
+      <p>Whole-column refs get rewritten by the app to the exact data range. The model expresses intent; the app computes bounds.</p>
+      <p>On <code>finish</code> the app checks three things: formula errors, references to sheets that don't exist, formulas that computed zero. Any of those and the finish is refused.</p>
+      <p><b>The model asking to stop is a request, not a decision.</b></p>
+      <p>Honest limit: the same model writes and checks. It catches uncorrelated errors and is blind to correlated ones — that's what I'd work on next.</p>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h2>Eight guardrails, one line each</h2>
+    <div class="ones">
+      <div class="one"><b>G1</b><span>Column grounding — every read carries <code>columns: I=Taxable Value | K=CGST</code>, so the model never counts columns. <span class="maskable">Kills: summing K instead of L, which produces no error.</span></span></div>
+      <div class="one"><b>G2</b><span>Sheet-qualified whole-column refs auto-bound to the real data range, excluding trailing TOTAL rows. <span class="maskable">Kills: the off-by-one dropped invoice, and the exactly-2× double count.</span></span></div>
+      <div class="one"><b>G3</b><span>Read-back after every write — the transcript carries what <em>computed</em>, not what was intended. <span class="maskable">Kills: the model believing its own intent.</span></span></div>
+      <div class="one"><b>G4</b><span>Conservative verify — exactly three checks: error values, missing sheets, computed 0/blank. <span class="maskable">Kills: the silent zero. Shallow on purpose — a blanket "SUM=0 is wrong" rule is forbidden.</span></span></div>
+      <div class="one"><b>G5</b><span>App-controlled termination — <code>issues[]</code> gates <code>finish</code>. <span class="maskable">Kills: a confident, wrong "Done." One forced round per distinct issue set.</span></span></div>
+      <div class="one"><b>G6</b><span><code>applyActions</code> invariants — dimension checks, idempotent <code>add_sheet</code>. <span class="maskable">Kills: silently-ignored writes, and Dashboard / Dashboard2 / Dashboard3.</span></span></div>
+      <div class="one"><b>G7</b><span><code>_returns_tools</code> validation gate → key rotation → provider failover. <span class="maskable">Kills: prose or a bare array where a tool step was needed. Constrained decoding, done cheaply.</span></span></div>
+      <div class="one"><b>G8</b><span>Visible failover — <code>Round N [provider/model]</code> logged per round. <span class="maskable">Kills: silent model substitution you can't diagnose.</span></span></div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h2>Four bugs → four lessons</h2>
+    <div class="lessons">
+      <div class="les">The most dangerous errors produce no error. Design for detection, not exception handling.</div>
+      <div class="les">Let the model express intent; let the app compute the facts. Never ask a model for a value the code can derive.</div>
+      <div class="les">Zero is the most dangerous wrong answer, because it looks exactly like data.</div>
+      <div class="les">The spreadsheet's own type system is an adversary. What renders correctly is not what computes.</div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h2>Honest limits — volunteer these</h2>
+    <div class="lims">
+      <div class="lim1 top">1 · <b>The verifier isn't independent of the generator.</b> Same model writes and checks. Deterministic checks are code and do hold; interpreting a flagged result doesn't. Catches uncorrelated errors, blind to correlated ones. Fix: a second, deterministic computation path over the raw data.</div>
+      <div class="lim1">2 · Conservative verify is three checks. Cannot catch a valid formula returning a plausible non-zero wrong number.</div>
+      <div class="lim1">3 · Value-stored-as-text is still open on weak models. Prompt-level mitigation, not a guardrail.</div>
+      <div class="lim1">4 · No multi-turn chat memory in the agent loop — the transcript is per task, and truncated to the last 20 turns.</div>
+      <div class="lim1">5 · <b>No accuracy metric.</b> Two unit tests, neither an agent eval. <code>scratchpad/test_agent_e2e.py</code> isn't in the repo. Don't quote a number.</div>
+      <div class="lim1">6 · Free-tier rate limits throttle big builds. Operational, not architectural.</div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h2>Numbers to have ready</h2>
+    <div class="numbers">
+      <div class="num"><b>3–20</b>round cap, default 10</div>
+      <div class="num"><b>180 s</b>wall-clock budget</div>
+      <div class="num"><b>7</b>tools</div>
+      <div class="num"><b>3</b>verify checks</div>
+      <div class="num"><b>20</b>transcript turns kept</div>
+      <div class="num"><b>6</b>router MAX_ATTEMPTS</div>
+      <div class="num"><b>5/18/40</b>GST 2.0 slabs</div>
+      <div class="num"><b>15</b>GSTIN chars</div>
+      <div class="num"><b>97.5 / 90</b>Bamboo precision / recall</div>
+      <div class="num"><b>~1 ms</b>COS T1, free</div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h2>COS, in six lines</h2>
+    <div class="ones">
+      <div class="one"><b>1</b><span>Model-agnostic proxy — you swap a base URL, not a framework.</span></div>
+      <div class="one"><b>2</b><span><code>/api/v2/validate</code> takes <code>{text, context, tier}</code> — <b>two strings and a mode</b>.</span></div>
+      <div class="one"><b>3</b><span>Returns <code>confidence_score</code>, <code>risk_level</code>, <code>flagged_claims[]</code> (claim / reason / severity / correction), <code>tier_used</code>, <code>summary</code>.</span></div>
+      <div class="one"><b>4</b><span>Cascade: T1 heuristic ~1 ms free · T2 Gemini Flash ~2 s · T3 multi-model ~3 s · Bamboo fine-tuned ~3 s · Auto escalates only when needed. <b>An economic argument.</b></span></div>
+      <div class="one"><b>5</b><span><code>/shield</code> is the only input-side endpoint. <code>/rules</code> is the extensibility surface.</span></div>
+      <div class="one"><b>6</b><span>HaluBench <b>does</b> include finance — it measures faithfulness to a provided passage, a different failure mode.</span></div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h2>The gap — the line to say</h2>
+    <div class="line">
+      <b>Say this</b>
+      "The failure I kept hitting was a formula that was perfectly fluent and pointed at the wrong
+      column. There's nothing wrong with the text — any validator reading just that string should
+      pass it, and would be right to. The error only exists relative to a spreadsheet, and the
+      request body has a field for the text and a field for the prompt, but nothing for the data.
+      So I'm curious how you think about claims whose truth depends on something outside the text —
+      is that <code>/rules</code>, or is it a different problem entirely?"
+    </div>
+  </div>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+document.getElementById("mask").addEventListener("click", function () {
+  var on = document.body.classList.toggle("hide-answers");
+  this.textContent = on ? "Show answers" : "Hide answers";
+  this.setAttribute("aria-pressed", String(on));
+});
+</script>
+</body>
+</html>

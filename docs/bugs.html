@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Bugs · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .bug { border: 1px solid var(--border); border-radius: var(--radius);
+         background: var(--surface); margin-bottom: 20px; overflow: hidden; }
+  .bug-top { display: flex; align-items: center; gap: 10px; padding: 13px 17px;
+             background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .bug-n { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--danger);
+           border: 1px solid var(--danger); border-radius: 5px; padding: 2px 7px; }
+  .bug-t { font-size: 16px; font-weight: 700; flex: 1; }
+  .bug-body { padding: 16px 18px; }
+  .stage { margin-bottom: 14px; }
+  .stage-h { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em;
+             font-weight: 700; margin-bottom: 5px; }
+  .stage.symptom .stage-h { color: var(--warn); }
+  .stage.cause .stage-h { color: var(--danger); }
+  .stage.fix .stage-h { color: var(--ok); }
+  .stage p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.6; }
+  .guess { border: 1px dashed var(--accent); background: var(--accent-soft);
+           border-radius: 8px; padding: 13px 15px; margin-bottom: 14px; }
+  .guess p { margin: 0 0 9px; font-size: 14px; }
+  .guess b { color: var(--accent); }
+  .lesson { border-left: 4px solid var(--ok); background: var(--ok-soft);
+            padding: 14px 17px; border-radius: 0 10px 10px 0; margin-top: 4px; }
+  .lesson .lh { font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em;
+                color: var(--ok); font-weight: 700; margin-bottom: 5px; }
+  .lesson .lt { font-size: 17px; line-height: 1.45; font-weight: 650; }
+  .hidden-stage { display: none; }
+  .cellsim { font-family: var(--mono); font-size: 12px; background: var(--bg);
+             border: 1px solid var(--border); border-radius: 7px; padding: 11px 13px;
+             margin-bottom: 10px; overflow-x: auto; white-space: pre; line-height: 1.7; }
+  .cellsim .bad { color: var(--danger); }
+  .cellsim .good { color: var(--ok); }
+  .cellsim .note { color: var(--muted); }
+</style>
+</head>
+<body data-section="bugs">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 7 of 13</p>
+  <h1>The Bugs</h1>
+  <p class="lede">Four real failures. Each card gives you the symptom first and asks you to diagnose
+  it before revealing the cause — because "tell me about a hard bug you fixed" is a question, and
+  the answer is much better if you can walk someone through the reasoning rather than the fix.</p>
+
+  <div class="callout">
+    <p class="mb0">All four share a shape: <strong>the program behaved correctly and produced the
+    wrong number.</strong> None of them threw. That is not a coincidence — it's the defining
+    property of this problem domain, and it's why the generalisable lessons are worth more than
+    the fixes.</p>
+  </div>
+
+  <div id="bugs-root"></div>
+
+  <h2 id="pattern">The pattern across all four</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>What was wrong</th><th>What the user saw</th><th>Detectable by…</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Right formula, wrong column</td><td>A plausible total</td><td>Comparing against ground truth. Nothing else.</td></tr>
+        <tr><td>2</td><td>Right column, wrong end row</td><td>A total short by one invoice</td><td>Row-count arithmetic against the real sheet</td></tr>
+        <tr><td>3</td><td>Right shape, unresolvable reference</td><td><code>0</code></td><td>Asking the workbook whether the sheet exists</td></tr>
+        <tr><td>4</td><td>Right formula, wrong cell <em>type</em></td><td>A total short by one value</td><td>Type inspection of the source data</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Read the last column. Not one of these is catchable by looking at the model's output text. All
+  four require <strong>the data</strong>. Hold that thought until <a href="gap.html">§11</a>.</p>
+
+  <blockquote class="say">
+    <p class="mb0">"The bug that taught me the most was a misspelled sheet name. The formula was
+    structurally perfect and returned zero instead of an error — so it looked like a real answer.
+    That's when I stopped writing checks for <em>broken</em> output and started writing checks for
+    <em>suspicious</em> output."</p>
+  </blockquote>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+(function () {
+  var BUGS = [
+    {
+      n: "BUG 1",
+      title: "The wrong column, summed perfectly",
+      guard: "G1",
+      symptom:
+        '<p>The user asks for total CGST on a sales register. The agent builds a summary sheet, ' +
+        'writes a formula, and reports a figure. The formula is valid. The cell is green. No error ' +
+        'anywhere.</p>' +
+        '<div class="cellsim">Summary!B3   =SUM(\'Sales Register\'!L:L)\n' +
+        '             <span class="bad">→ 47,185</span>\n\n' +
+        '<span class="note">Sales Register headers:  … I=Taxable Value | J=GST Rate | K=CGST | L=SGST …</span></div>' +
+        '<p class="small muted">The number is the right order of magnitude. On this fixture CGST and ' +
+        'SGST happen to be equal, so it is not even visibly wrong — but on any inter-state invoice ' +
+        'with IGST it would be.</p>',
+      prompt: "The model was given the headers in the context. So why did it pick L?",
+      cause:
+        '<p>It was given the headers as an <strong>array</strong>. To know that CGST is column K, ' +
+        'the model has to count positions: <code>headers[10]</code> → the 11th column → K. That is ' +
+        'an index computation performed in a language model\'s head, on every formula, forever.</p>' +
+        '<p>Adjacent money columns make the error invisible. CGST and SGST are neighbours by ' +
+        'convention in every Indian GST register.</p>',
+      fix:
+        '<p>Stop making it count. <code>contextBuilder</code> emits an explicit ' +
+        '<code>columnMap</code> per sheet, and <code>columnMapForRange</code> prepends a ' +
+        '<code>columns:</code> line to <em>every read result</em>, scoped to the columns that read ' +
+        'covered. The prompt then says: look up each letter in that map before writing anything.</p>' +
+        '<div class="cellsim">read Sales Register!A1:L20\n' +
+        '  <span class="good">columns: A=Date | … | I=Taxable Value | J=GST Rate | K=CGST | L=SGST</span></div>',
+      lesson: "The most dangerous errors produce no error. Design for detection, not for exception handling."
+    },
+    {
+      n: "BUG 2",
+      title: "The invoice that vanished",
+      guard: "G2",
+      symptom:
+        '<p>Totals were consistently a little low. Not obviously wrong — a few percent. Always the ' +
+        'same direction.</p>' +
+        '<div class="cellsim">Dashboard!B2  =SUM(\'Sales Register\'!I2:I40)\n' +
+        '              <span class="bad">→ 5,25,700</span>   <span class="note">(truth: 5,87,000)</span>\n\n' +
+        '<span class="note">the sheet has 40 rows of data: header at 1, invoices at 2–41</span></div>',
+      prompt: "Off by exactly one row. Where did the model get 40 from?",
+      cause:
+        '<p>It counted the rows it could see. The context sends a <em>sample</em> of rows plus ' +
+        'per-column stats, not the whole sheet. The model saw 40 data rows in its sample, wrote ' +
+        '<code>I2:I40</code>, and dropped the last invoice — a fencepost error at the boundary ' +
+        'between what it was shown and what exists.</p>' +
+        '<p>This is not a model that is bad at arithmetic. It is a model being asked a question ' +
+        'that its input <em>cannot</em> answer, and answering anyway.</p>',
+      fix:
+        '<p>Take the question away from it. The prompt now mandates a sheet-qualified whole-column ' +
+        'reference — <code>=SUM(\'Sales Register\'!I:I)</code> — which expresses intent with no row ' +
+        'numbers in it at all. <code>boundWholeColumnRefs</code> rewrites that to the exact range ' +
+        'using <code>cleanDataEndRow</code>, which finds the last real row and excludes a trailing ' +
+        'TOTAL or blank row.</p>' +
+        '<div class="cellsim">model writes   =SUM(\'Sales Register\'!I:I)\n' +
+        'app rewrites   <span class="good">=SUM(\'Sales Register\'!I2:I41)</span>   <span class="note">← computed from the live sheet</span></div>',
+      lesson: "Let the model express intent; let the app compute the facts. Never ask a model for a value the code can derive."
+    },
+    {
+      n: "BUG 3",
+      title: "Zero, which is a number",
+      guard: "G4",
+      symptom:
+        '<p>A reconciliation summary showed <code>Total CGST: 0</code>. The sheet had eight ' +
+        'invoices with CGST on every one. No <code>#REF!</code>, no <code>#NAME?</code>, no ' +
+        'warning. The agent called <code>finish</code> and reported success.</p>' +
+        '<div class="cellsim">Summary!B3  =SUM(\'Sales Regsiter\'!K:K)\n' +
+        '            <span class="bad">→ 0</span></div>',
+      prompt: "Look at the formula for three seconds. What is wrong with it — and why isn't it an error?",
+      cause:
+        '<p><code>Regsiter</code>. Two characters transposed.</p>' +
+        '<p>The part that matters is the second half of the question: a reference to a ' +
+        'non-existent sheet inside a <code>SUM</code> <strong>does not raise</strong>. It ' +
+        'contributes nothing, and <code>SUM</code> of nothing is <code>0</code>. So the workbook ' +
+        'produced a perfectly typed, perfectly valid, completely fictional number.</p>' +
+        '<p>And zero is the worst possible wrong answer in accounting, because zero is a legitimate ' +
+        'value. "No CGST this period" is a sentence a CA might believe.</p>',
+      fix:
+        '<p><code>missingRefSheets</code> (<code>sheetBridge.ts:654</code>) regex-scans every ' +
+        'written formula for <code>Name!</code> prefixes and asks the workbook whether each one ' +
+        'resolves. Anything that doesn\'t goes into <code>issues[]</code> — which blocks ' +
+        '<code>finish</code>, so the model is forced to look at it again.</p>' +
+        '<p>The separate zero/blank check catches the same class of failure arriving by other ' +
+        'routes: a SUMIF whose criteria match nothing, a range over empty cells.</p>',
+      lesson: "Zero is the most dangerous wrong answer, because it looks exactly like data."
+    },
+    {
+      n: "BUG 4",
+      title: "The number that was a string",
+      guard: "— still open",
+      open: true,
+      symptom:
+        '<p>A purchase register total was short by one invoice\'s worth. Every formula was correct. ' +
+        'Every range was correct. The column looked completely normal on screen.</p>' +
+        '<div class="cellsim">Purchase Register, INV-864, column F:\n' +
+        '  displayed:  ₹782,887\n' +
+        '  stored as:  <span class="bad">"₹782,887"   (text)</span>\n\n' +
+        '=SUM(F2:F41)  <span class="note">→ silently skips it. SUM ignores text.</span></div>',
+      prompt: "Neither the model nor the formula is at fault here. So who is?",
+      cause:
+        '<p>The spreadsheet itself. A cell that <em>renders</em> as a currency amount may be ' +
+        'stored as a string — usually because it was pasted, imported from a PDF, or typed with ' +
+        'a symbol. <code>SUM</code> skips text operands without complaint.</p>' +
+        '<p>The model cannot see this. The read-back returns the <em>display</em> value, which is ' +
+        '<code>₹782,887</code> either way. The type is invisible in the transcript.</p>',
+      fix:
+        '<p>Partial, and it is worth being honest about that. The system prompt now tells the model: ' +
+        'if a numeric column\'s SUM looks too low, read the column, find the text-formatted cell, ' +
+        'and overwrite it with the plain number.</p>' +
+        '<p><strong>This is prompt-level, not code-level, and it is still open on weak models.</strong> ' +
+        'The proper fix is a type check in the read-back — surfacing "this range mixes numbers and ' +
+        'text" as an <code>issues[]</code> entry, which would make it a real guardrail instead of a ' +
+        'suggestion. That is the honest answer if they ask what you\'d do next.</p>',
+      lesson: "The spreadsheet's own type system is an adversary. What renders correctly is not what computes."
+    }
+  ];
+
+  var root = document.getElementById("bugs-root");
+  root.innerHTML = BUGS.map(function (b, i) {
+    return '<div class="bug" data-i="' + i + '">' +
+      '<div class="bug-top"><span class="bug-n">' + b.n + "</span>" +
+        '<span class="bug-t">' + b.title + "</span>" +
+        '<span class="badge ' + (b.open ? "warn" : "accent") + '">' + b.guard + "</span></div>" +
+      '<div class="bug-body">' +
+        '<div class="stage symptom"><div class="stage-h">Symptom</div>' + b.symptom + "</div>" +
+        '<div class="guess no-print"><p><b>Before you scroll:</b> ' + b.prompt + "</p>" +
+          '<button type="button" data-a="reveal">Reveal the root cause →</button></div>' +
+        '<div class="stage cause hidden-stage"><div class="stage-h">Root cause</div>' + b.cause + "</div>" +
+        '<div class="stage fix hidden-stage"><div class="stage-h">The fix</div>' + b.fix + "</div>" +
+        '<div class="lesson hidden-stage"><div class="lh">The generalisable lesson</div>' +
+          '<div class="lt">' + b.lesson + "</div></div>" +
+      "</div></div>";
+  }).join("");
+
+  root.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-a=reveal]");
+    if (!b) return;
+    var card = b.closest(".bug");
+    var hidden = card.querySelectorAll(".hidden-stage");
+    for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove("hidden-stage");
+    b.closest(".guess").classList.add("hidden");
+  });
+})();
+</script>
+</body>
+</html>

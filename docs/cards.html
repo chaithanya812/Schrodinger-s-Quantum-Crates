@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Concept Cards · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .fc { border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); overflow: hidden; margin-bottom: 22px; }
+  .fc-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+            background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .fc-prog { flex: 1; height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+  .fc-prog i { display: block; height: 100%; background: var(--ok); transition: width .25s; }
+  .fc-count { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+  .fc-card { min-height: 230px; padding: 26px 28px; cursor: pointer; display: flex;
+             align-items: center; }
+  .fc-card:hover { background: var(--surface-2); }
+  .fc-side { width: 100%; }
+  .fc-side.front { text-align: center; }
+  .fc-g { display: inline-block; font-family: var(--mono); font-size: 9.5px;
+          text-transform: uppercase; letter-spacing: .1em; padding: 2px 7px; border-radius: 4px;
+          margin-bottom: 11px; font-weight: 700; }
+  .fc-g.concept { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+  .fc-g.system { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); }
+  .fc-t { font-size: 27px; font-weight: 700; line-height: 1.25; letter-spacing: -.015em; }
+  .fc-t.small-t { font-size: 19px; margin-bottom: 11px; }
+  .fc-hint { margin-top: 15px; font-size: 12px; color: var(--muted); }
+  .fc-d { font-size: 15.5px; line-height: 1.6; margin-bottom: 14px; }
+  .fc-h { border-left: 3px solid var(--warn); background: var(--warn-soft);
+          padding: 12px 15px; border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.55; }
+  .fc-h b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .1em;
+            color: var(--warn); margin-bottom: 4px; }
+  .fc-actions { display: flex; gap: 9px; justify-content: center; padding: 0 14px 16px; }
+  .fc-actions button { min-width: 118px; }
+  .fc-done { text-align: center; width: 100%; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  .fc-done b { display: block; color: var(--ok); font-size: 19px; margin-bottom: 7px; }
+
+  .gl-filter { width: 100%; background: var(--surface); color: var(--text);
+               border: 1px solid var(--border); border-radius: 8px; padding: 10px 13px;
+               font-family: var(--mono); font-size: 12.5px; margin-bottom: 13px; }
+  .gl-filter:focus { outline: none; border-color: var(--accent); }
+  .gl-item { border: 1px solid var(--border); border-radius: var(--radius);
+             background: var(--surface); padding: 14px 17px; margin-bottom: 10px; }
+  .gl-item.got { border-left: 3px solid var(--ok); }
+  .gl-t { font-size: 15.5px; font-weight: 700; margin-bottom: 6px;
+          display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .gl-t .fc-g { margin-bottom: 0; }
+  .gl-ck { color: var(--ok); margin-left: auto; }
+  .gl-d { font-size: 14px; line-height: 1.55; margin-bottom: 8px; }
+  .gl-h { font-size: 13px; line-height: 1.5; color: var(--muted);
+          border-left: 2px solid var(--border); padding-left: 11px; }
+  @media (max-width: 520px) {
+    .fc-t { font-size: 21px; }
+    .fc-actions { flex-direction: column; }
+    .fc-actions button { width: 100%; }
+  }
+</style>
+</head>
+<body data-section="cards">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 12 of 13</p>
+  <h1>Concept Cards</h1>
+  <p class="lede">Two decks in one: the vocabulary of AI reliability (which they will use, and you
+  should be able to use back), and the specifics of your own system. Every card carries a
+  <em>hook</em> — the reason it matters here, which is what actually makes it stick.</p>
+
+  <div class="callout">
+    <p class="mb0"><strong>Do these in short bursts.</strong> Five minutes now, five later, five
+    before you leave. "Again" cards go back to the end of the queue, so the ones you're shaky on
+    come round more often. Progress is saved — you can close the tab.</p>
+  </div>
+
+  <h2 id="deck">The deck</h2>
+  <div id="fc-root"></div>
+
+  <div class="callout warn">
+    <p class="callout-title">The two cards most worth over-learning</p>
+    <p class="mb0"><strong>Calibration</strong> — because it's the concept that explains why an
+    external validator is necessary at all, and it's the vocabulary they think in.
+    <strong>HaluBench</strong> — because it's the one fact on this page you could state slightly
+    wrong and visibly lose credibility. It <em>does</em> include finance; it measures a different
+    failure mode.</p>
+  </div>
+
+  <h2 id="list">All cards, searchable</h2>
+  <p class="small muted">Press <kbd>/</kbd> to jump to the search box. Cards you've marked as known
+  get a green edge.</p>
+  <div id="gl-root"></div>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/cards.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+document.addEventListener("lm:ready", function () {
+  window.LMCards.build(document.getElementById("fc-root"), document.getElementById("gl-root"));
+});
+</script>
+</body>
+</html>

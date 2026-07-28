@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Two Modes · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .switch { display: inline-flex; border: 1px solid var(--border); border-radius: 9px;
+            overflow: hidden; background: var(--surface); }
+  .switch button { border: 0; border-radius: 0; padding: 9px 18px; background: transparent; }
+  .switch button.on { background: var(--accent); color: #fff; }
+  .switch button.on:hover { color: #fff; }
+  .diagram { background: var(--surface); border: 1px solid var(--border);
+             border-radius: var(--radius); padding: 22px 18px; margin: 16px 0 8px; }
+  .flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .node { background: var(--surface-2); border: 1px solid var(--border);
+          border-radius: 8px; padding: 9px 15px; font-size: 13.5px; text-align: center;
+          min-width: 230px; max-width: 100%; }
+  .node.model { border-color: var(--accent); color: var(--accent); }
+  .node.app { border-color: var(--ok); color: var(--ok); }
+  .node.user { border-color: var(--warn); color: var(--warn); }
+  .node small { display: block; font-family: var(--mono); font-size: 11px; opacity: .75; }
+  .arrow { color: var(--muted); font-size: 17px; line-height: 1.5; }
+  .loopwrap { border: 1px dashed var(--accent); border-radius: 12px; padding: 14px 14px 10px;
+              position: relative; margin: 6px 0; }
+  .loopwrap::before { content: "repeats, up to N rounds"; position: absolute; top: -9px; left: 14px;
+              background: var(--surface); padding: 0 7px; font-size: 10.5px;
+              color: var(--accent); font-family: var(--mono); letter-spacing: .05em; }
+  .cmp th:first-child { width: 30%; }
+  .fade-in { animation: fi .22s ease; }
+  @keyframes fi { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+</style>
+</head>
+<body data-section="modes">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 2 of 13</p>
+  <h1>Two Modes</h1>
+  <p class="lede">The app has two chat paths that share one model. Knowing which is default —
+  and why the other one still exists — is a question you will get.</p>
+
+  <div class="callout">
+    <p class="mb0"><strong>Agent is the default.</strong> Simple is the original pre-agent path,
+    kept as an option. Both are driven by the <em>same</em> selected chat model
+    (<code>settings.getChatMode()</code>, toggled in Admin → Models &amp; Keys → Chat mode).</p>
+  </div>
+
+  <h2 id="diagram">The structural difference</h2>
+  <p>These are not two prompt styles. They are two different control flows. Toggle and watch what
+  moves.</p>
+
+  <div class="row no-print" style="margin-bottom:4px">
+    <div class="switch" role="group" aria-label="Choose mode">
+      <button type="button" id="btn-agent" class="on" aria-pressed="true">Agent mode (default)</button>
+      <button type="button" id="btn-simple" aria-pressed="false">Simple mode (legacy)</button>
+    </div>
+  </div>
+
+  <div class="diagram"><div class="flow" id="flow"></div></div>
+  <p class="tiny muted" id="diag-note" style="margin-bottom:26px"></p>
+
+  <h2 id="side">Side by side</h2>
+  <div class="table-wrap">
+    <table class="cmp">
+      <thead><tr><th></th><th>Agent — <code>runToolLoop</code></th><th>Simple — <code>runSimpleChat</code></th></tr></thead>
+      <tbody>
+        <tr><td><b>Status</b></td><td><span class="badge ok">Default</span></td><td><span class="badge">Legacy, opt-in</span></td></tr>
+        <tr><td><b>Endpoint</b></td><td><code>POST /api/ai/agent-step</code>, once per round</td><td><code>POST /api/ai/prompt</code>, once</td></tr>
+        <tr><td><b>System prompt</b></td><td><code>AGENT_SYSTEM</code> <span class="badge">ai.py:134</span></td><td><code>PROMPT_SYSTEM</code> <span class="badge">ai.py:31</span></td></tr>
+        <tr><td><b>Model returns</b></td><td><code>{thought, tools:[…]}</code></td><td><code>{actions, answers, resultTable, explanation, chartConfig}</code></td></tr>
+        <tr><td><b>Control flow</b></td><td>read → write → verify → correct, iterative</td><td>One shot. No feedback from the sheet.</td></tr>
+        <tr><td><b>Does it see results?</b></td><td><b>Yes</b> — real computed values are fed back into the next round's transcript</td><td><b>No</b> — the model never learns what its formula actually computed</td></tr>
+        <tr><td><b>Applying changes</b></td><td>Applies as it goes (it must, to read them back). Undo with <kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Proposes. User clicks Apply / Cancel</td></tr>
+        <tr><td><b>Where results land</b></td><td>Wherever the model writes — usually a new named sheet</td><td>An "AI Answers" block the <em>app</em> places below the data</td></tr>
+        <tr><td><b>Bounds</b></td><td>Round cap 3–20 (default 10) + 180 s wall clock</td><td>One call</td></tr>
+        <tr><td><b>Failover visible?</b></td><td>Yes — <code>Round N [provider/model]</code> per round on the Logs page</td><td>Only in the general log line</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="why">Why keep the legacy path at all</h2>
+  <p>Two honest reasons, and you should give both:</p>
+  <ul>
+    <li><strong>It's cheaper and faster for a plain question.</strong> One call, one answer. The
+    loop's whole value is self-correction, and there's nothing to correct when the user just asked
+    "how many invoices are there?"</li>
+    <li><strong>It's the only path with propose/review.</strong> The agent applies as it goes,
+    because reading a formula's computed value requires the formula to actually be in the cell.
+    That's a real trade: the loop buys verification by giving up the "nothing touches your sheet
+    until you approve" property. Simple mode keeps that property.</li>
+  </ul>
+
+  <div class="callout warn">
+    <p class="callout-title">Doc drift you should know about before they find it</p>
+    <p class="mb0"><code>EXPLANATION.md</code> §5.4 still says "by default the AI <em>proposes</em>
+    changes." That described the pre-agent product and is now stale — Agent mode is default and
+    applies directly. Saying "yes, that doc line is out of date, here's the actual control flow"
+    is a much better answer than not knowing.</p>
+  </div>
+
+  <h2 id="onemodel">One model, not two</h2>
+  <p>This caused real confusion during development and got cleaned up. There is exactly
+  <strong>one</strong> chat model selector (<code>selected</code>, the "💬 Chat model" card), used by
+  both modes. Extraction/vision uses a separate model (<code>selected_extract</code>).</p>
+
+  <div class="callout danger">
+    <p class="callout-title">Dead code — don't reintroduce it</p>
+    <p class="mb0"><code>get_selected_agent()</code> (<code>api_config.py:214</code>),
+    <code>/select-agent</code> (<code>providers.py:69</code>) and
+    <code>selectAgentModel()</code> (<code>providerService.ts:63</code>) all still exist and all
+    have <strong>zero call sites</strong>. <code>handle_agent_step</code> passes
+    <code>purpose="chat"</code>, so the agent uses the chat model. The
+    <code>llm_router.complete</code> docstring still describes <code>purpose="agent"</code> as
+    live — it isn't. A second selector meant users picked a model and the chat ignored it.</p>
+  </div>
+
+  <div class="code" data-file="backend/routers/ai.py" data-lines="622-625" data-lang="py" data-em="623">
+    <script type="text/x-code">
+result = llm_router.complete(
+    AGENT_SYSTEM, user_msg, kind="agent", purpose="chat",
+    validate=_returns_tools, reasoning=think, max_tokens=6144,
+)
+    </script>
+  </div>
+
+  <blockquote class="say">
+    <p class="mb0">"There are two chat paths. Simple is the original one-shot — the model proposes,
+    the user applies. Agent is the default and it's a real tool loop: it applies as it goes because
+    it has to read back what actually computed. One model drives both; there used to be a separate
+    agent-model selector and removing it was the right call."</p>
+  </blockquote>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+(function () {
+  var flow = document.getElementById("flow");
+  var note = document.getElementById("diag-note");
+  var A = document.getElementById("btn-agent"), S = document.getElementById("btn-simple");
+
+  function arrow(t) { return '<div class="arrow" aria-hidden="true">↓</div>' + (t ? '<div class="tiny muted">' + t + "</div>" : ""); }
+
+  var AGENT =
+    '<div class="node user">User prompt<small>"build a GST summary"</small></div>' + arrow() +
+    '<div class="loopwrap">' +
+      '<div class="flow">' +
+        '<div class="node app">Frontend builds context + transcript<small>buildContext() · contextBuilder.ts</small></div>' + arrow() +
+        '<div class="node">POST /api/ai/agent-step<small>{prompt, context, transcript, existingSheets, round}</small></div>' + arrow() +
+        '<div class="node model">Model returns tools<small>{thought, tools:[read|write|…|finish]}</small></div>' + arrow() +
+        '<div class="node app">executeAgentTools — run on the LIVE sheet<small>sheetBridge.ts:696</small></div>' + arrow() +
+        '<div class="node app">Read the cells back · conservative verify<small>real computed values + issues[]</small></div>' + arrow("results appended to the transcript, next round") +
+      "</div>" +
+    "</div>" + arrow() +
+    '<div class="node app">finish accepted ONLY if issues[] is empty<small>else the app forces another round</small></div>' + arrow() +
+    '<div class="node user">Sheet already updated · Ctrl+Z to undo</div>';
+
+  var SIMPLE =
+    '<div class="node user">User prompt<small>"what is the total taxable value?"</small></div>' + arrow() +
+    '<div class="node app">Frontend builds context<small>buildContext() · contextBuilder.ts</small></div>' + arrow() +
+    '<div class="node">POST /api/ai/prompt<small>{prompt, context, history, web}</small></div>' + arrow() +
+    '<div class="node model">Model returns the whole answer at once<small>{actions, answers, resultTable, explanation, chartConfig}</small></div>' + arrow("no feedback path — the model never sees what computed") +
+    '<div class="node app">App PROPOSES the change<small>resolveAnswers writes into an "AI Answers" block</small></div>' + arrow() +
+    '<div class="node user">User clicks Apply or Cancel</div>';
+
+  function set(mode) {
+    var isAgent = mode === "agent";
+    A.classList.toggle("on", isAgent); A.setAttribute("aria-pressed", String(isAgent));
+    S.classList.toggle("on", !isAgent); S.setAttribute("aria-pressed", String(!isAgent));
+    flow.className = "flow fade-in";
+    flow.innerHTML = isAgent ? AGENT : SIMPLE;
+    note.innerHTML = isAgent
+      ? "Notice the dashed box. Everything inside it happens <b>N times</b>, and the arrow back up is the only reason this architecture is worth anything — the model sees its own results."
+      : "Notice there is <b>no box</b> and no arrow back up. One pass. The model states a number and the app writes it. Nothing in this diagram checks whether the number is right.";
+    setTimeout(function () { flow.className = "flow"; }, 240);
+  }
+
+  A.addEventListener("click", function () { set("agent"); });
+  S.addEventListener("click", function () { set("simple"); });
+  set("agent");
+})();
+</script>
+</body>
+</html>

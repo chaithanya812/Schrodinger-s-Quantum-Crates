@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Start Here · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .story { border-left: 3px solid var(--accent); background: var(--accent-soft);
+           border-radius: 0 var(--radius) var(--radius) 0; padding: 20px 22px; margin-bottom: 16px; }
+  .story-line { opacity: .18; transition: opacity .25s ease; margin: 0 0 11px;
+                font-size: 16.5px; line-height: 1.6; }
+  .story-line.on { opacity: 1; }
+  .story-line.cur { opacity: 1; }
+  .story-line.cur::before { content: "▸ "; color: var(--accent); font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { .story-line { transition: none; } }
+  .stat { background: var(--surface); border: 1px solid var(--border);
+          border-radius: var(--radius); padding: 14px 16px; }
+  .stat b { display: block; font-size: 22px; font-family: var(--mono); color: var(--accent); }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .path { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; margin-bottom: 18px; }
+  .path a { flex: 1 1 150px; text-decoration: none; color: var(--text);
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 13px 15px; font-size: 13.5px; }
+  .path a:hover { border-color: var(--accent); }
+  .path a b { display: block; font-size: 14.5px; margin-bottom: 3px; }
+  .path a span { color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body data-section="start">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 1 of 13</p>
+  <h1>Start Here</h1>
+  <p class="lede">You wrote this system with a lot of AI help. That's fine — most of it is now.
+  What matters tomorrow is whether you can defend the <em>decisions</em>. This workbook is built
+  around the six or seven decisions that are actually yours.</p>
+
+  <div class="callout">
+    <p class="callout-title">How to use this</p>
+    <p class="mb0">Nothing here is meant to be read. Click things. The loop simulator in §3 and
+    the sandbox in §5 will teach you more in ten minutes than the docs will in an hour. If you
+    have 20 minutes total, do <a href="loop.html">§3</a>, <a href="guardrails.html">§4</a>,
+    <a href="limits.html">§8</a> and <a href="gap.html">§11</a> — those four are the interview.</p>
+  </div>
+
+  <h2 id="story">The 90-second story</h2>
+  <p>This is what you say when they ask "so what did you build?" Click <strong>Rehearse</strong> and
+  say each line out loud before revealing the next one. Do it twice.</p>
+
+  <div class="story" id="story-box"></div>
+  <div class="row no-print" style="margin-bottom:26px">
+    <button type="button" id="rehearse" class="primary">Rehearse →</button>
+    <button type="button" id="story-all" class="ghost">Show all</button>
+    <button type="button" id="story-reset" class="ghost">Reset</button>
+    <span class="spacer"></span>
+    <span class="tiny muted" id="story-count"></span>
+  </div>
+
+  <h2 id="shape">The shape of the thing</h2>
+  <p>Two processes on localhost. No cloud, ever — that isn't a privacy feature bolted on, it's
+  the reason a CA firm will talk to you at all.</p>
+
+  <div class="grid3">
+    <div class="stat"><b>:5173</b><span>Vite / React 19 / TypeScript · Univer spreadsheet, Zustand, ECharts, plain CSS</span></div>
+    <div class="stat"><b>:8000</b><span>FastAPI · multi-provider LLM router (Google Gemini/Gemma + OpenRouter)</span></div>
+    <div class="stat"><b>0</b><span>bytes of client financial data that leave the machine</span></div>
+  </div>
+
+  <div class="callout warn">
+    <p class="callout-title">Operational detail worth knowing cold</p>
+    <p class="mb0">The backend runs with <strong>no <code>--reload</code></strong>, on purpose. Edit any
+    <code>backend/*.py</code> and you must restart it (<code>run-backend.bat</code>). The frontend
+    hot-reloads. If someone asks how you debug: the first log line of every agent run doubles as a
+    "is the new bundle live?" probe — <code>AISidebar/index.tsx:552</code>.</p>
+  </div>
+
+  <h2 id="thesis">The one idea underneath everything</h2>
+
+  <div class="card">
+    <p>A language model writing a spreadsheet formula has a failure mode that ordinary software
+    doesn't have: <strong>it produces wrong answers that raise no error.</strong></p>
+    <p><code>=SUM('Sales Register'!K:K)</code> when the question needed column&nbsp;L is not a bug
+    a type system catches, not a crash, not a stack trace. It is a number. It looks like every
+    other number in the sheet. A CA files it.</p>
+    <p class="mb0">So the entire architecture is one move repeated: <strong>never trust the text,
+    execute it and check the result.</strong> Every guardrail in §4 is a variation on that
+    sentence.</p>
+  </div>
+
+  <h2 id="where">Where to go next</h2>
+  <div class="path">
+    <a href="loop.html"><b>3 · The Agent Loop ★</b><span>Step through a real task, round by round. Start here.</span></a>
+    <a href="guardrails.html"><b>4 · Guardrails ★</b><span>Eight of them, with the real code and the failure each one kills.</span></a>
+    <a href="breakit.html"><b>5 · Break It</b><span>Switch a guardrail off and watch the specific thing go wrong.</span></a>
+  </div>
+  <div class="path">
+    <a href="cos.html"><b>9 · How COS Works ★</b><span>Their product. You need to discuss it accurately.</span></a>
+    <a href="gap.html"><b>11 · The Gap ★</b><span>The original argument. Learn this one properly.</span></a>
+    <a href="quiz.html"><b>13 · Self-Test</b><span>18 questions. Do it last, then re-do the ones you missed.</span></a>
+  </div>
+
+  <h2 id="honesty">One note on honesty</h2>
+  <p>You built this with heavy AI assistance. If that comes up, the answer is not to minimise it.
+  The answer is that you can explain why the finish gate exists, why a blanket "SUM=0 is wrong"
+  rule is forbidden, and why the verifier isn't independent — and someone who only prompted their
+  way here cannot. That's the actual difference, and it's demonstrable in about four sentences.</p>
+  <blockquote class="say">
+    <p class="mb0">"I used AI heavily to write it. The parts I'd defend are the constraints —
+    the app decides when the loop is done, not the model; the verify is deliberately shallow so it
+    can't produce false alarms; and I know exactly what it can't catch."</p>
+  </blockquote>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+(function () {
+  var LINES = [
+    "LedgerMind is a local-first AI spreadsheet for Indian CA firms — React and Univer on the front, FastAPI on the back, and no client data ever leaves the machine.",
+    "The interesting part isn't the chat. It's the layer between the model and the spreadsheet.",
+    "Because a model asked to total a GST register will write a formula that looks perfect and points at the wrong column — and a spreadsheet doesn't error on that. It just shows you a number.",
+    "So I stopped treating the model's output as an answer, and started treating it as a proposal that has to be executed and checked.",
+    "The agent runs a tool loop: read the real range, write a small batch, read back what actually computed, correct it. Seven tools — read, write, write_many, style, add_sheet, merge, finish.",
+    "Every read comes back with a column map — I equals Taxable Value, K equals CGST, L equals SGST — so the model never has to count columns.",
+    "Whole-column references get rewritten by the app to the exact data range. The model expresses intent; the app computes the bounds.",
+    "And when the model emits finish, the app runs three checks: formula errors, references to sheets that don't exist, and formulas that computed to zero. If any of those fire, the finish is refused and the model gets another round.",
+    "That's the decision I'd defend: the model asking to stop is a request, not a decision.",
+    "The honest limit is that the same model writes and checks. It catches errors uncorrelated with how it generates. It's blind to the ones that aren't — and that's the problem I'd want to work on next."
+  ];
+
+  var box = document.getElementById("story-box");
+  var count = document.getElementById("story-count");
+  var shown = 0;
+
+  function render() {
+    var h = "";
+    for (var i = 0; i < LINES.length; i++) {
+      var cls = i < shown ? (i === shown - 1 ? "story-line on cur" : "story-line on") : "story-line";
+      h += '<p class="' + cls + '">' + LINES[i] + "</p>";
+    }
+    box.innerHTML = h;
+    count.textContent = shown + " / " + LINES.length;
+    document.getElementById("rehearse").textContent =
+      shown === 0 ? "Rehearse →" : (shown >= LINES.length ? "Done ✓" : "Next line →");
+    document.getElementById("rehearse").disabled = shown >= LINES.length;
+  }
+
+  document.getElementById("rehearse").addEventListener("click", function () {
+    if (shown < LINES.length) shown++;
+    render();
+  });
+  document.getElementById("story-all").addEventListener("click", function () {
+    shown = LINES.length; render();
+  });
+  document.getElementById("story-reset").addEventListener("click", function () {
+    shown = 0; render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

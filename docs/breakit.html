@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Break It · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .sb { border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); overflow: hidden; margin-bottom: 22px; }
+  .sb-head { display: flex; align-items: center; gap: 8px; padding: 10px 13px;
+             background: var(--surface-2); border-bottom: 1px solid var(--border);
+             font-size: 12px; }
+  .sw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+             gap: 7px; padding: 13px; }
+  .sw { display: grid; grid-template-columns: auto auto 1fr; grid-template-areas:
+        "cb id name" ". . where"; gap: 2px 8px; align-items: center;
+        border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px;
+        cursor: pointer; background: var(--surface-2); }
+  .sw:hover { border-color: var(--accent); }
+  .sw input { grid-area: cb; accent-color: var(--ok); width: 15px; height: 15px; }
+  .sw-id { grid-area: id; font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+           color: var(--ok); }
+  .sw-n { grid-area: name; font-size: 13px; font-weight: 600; }
+  .sw-w { grid-area: where; font-family: var(--mono); font-size: 9.5px; color: var(--muted);
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sw.off { border-color: var(--danger); background: var(--danger-soft); }
+  .sw.off .sw-id { color: var(--danger); }
+  .sw.off input { accent-color: var(--danger); }
+  .sw.off .sw-n { text-decoration: line-through; opacity: .8; }
+
+  .sb-data { padding: 0 13px 13px; }
+  .sb-lbl { font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+  .dt-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 7px; }
+  table.dt { border-collapse: collapse; font-family: var(--mono); font-size: 10.5px; width: 100%; }
+  table.dt th, table.dt td { border-bottom: 1px solid var(--border); padding: 3px 8px;
+                             white-space: nowrap; text-align: left; text-transform: none;
+                             letter-spacing: 0; position: static; }
+  table.dt thead th { background: var(--surface-2); color: var(--muted); font-size: 9.5px; }
+  table.dt tbody th { background: var(--surface-2); color: var(--muted); width: 24px; text-align: center; }
+  table.dt td.n { text-align: right; }
+  table.dt tr.tot td, table.dt tr.tot th { background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+  .hl-i { color: var(--accent) !important; }
+  .hl-k { color: var(--ok) !important; }
+  table.dt td.hl-i { background: var(--accent-soft); }
+  table.dt td.hl-k { background: var(--ok-soft); }
+
+  .sb-run { display: flex; gap: 11px; align-items: center; flex-wrap: wrap;
+            padding: 12px 13px; border-top: 1px solid var(--border); background: var(--surface-2); }
+  .sb-out { padding: 15px 16px; border-top: 1px solid var(--border); }
+  .sb-out.good { background: var(--ok-soft); }
+  .sb-out.bad { background: var(--danger-soft); }
+  .run-line { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 13px; }
+  .chip { font-family: var(--mono); font-size: 10.5px; padding: 3px 8px; border-radius: 5px;
+          background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+  .chip.ok { color: var(--ok); border-color: var(--ok); }
+  .chip.warn { color: var(--warn); border-color: var(--warn); }
+  .chip.danger { color: var(--danger); border-color: var(--danger); }
+  .cmp-head, .cmp-row { display: grid; grid-template-columns: 1fr 130px 130px; gap: 10px;
+                        align-items: baseline; padding: 5px 10px; }
+  .cmp-head { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
+              color: var(--muted); border-bottom: 1px solid var(--border); }
+  .cmp-head b, .cmp-head em { font-style: normal; font-weight: 700; text-align: right; }
+  .cmp-row { background: var(--surface); border-radius: 6px; margin-bottom: 4px; font-size: 13.5px; }
+  .cmp-row b { font-family: var(--mono); font-size: 15px; text-align: right; }
+  .cmp-row b.good { color: var(--ok); }
+  .cmp-row b.bad { color: var(--danger); }
+  .cmp-row em { font-family: var(--mono); font-size: 12.5px; font-style: normal;
+                color: var(--muted); text-align: right; }
+  .verdict { font-size: 14px; margin: 12px 0 0; }
+  .verdict.good { color: var(--ok); }
+  .verdict.bad { color: var(--danger); }
+  .chains { margin-top: 15px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .ch-t { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em;
+          color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+  .ch { display: grid; grid-template-columns: 62px 1fr; gap: 10px; align-items: start;
+        font-size: 13.5px; line-height: 1.55; margin-bottom: 9px; }
+  .ch-g { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--danger);
+          background: var(--surface); border: 1px solid var(--danger); border-radius: 5px;
+          padding: 2px 5px; text-align: center; }
+  @media (max-width: 600px) {
+    .cmp-head, .cmp-row { grid-template-columns: 1fr 90px 90px; }
+    .ch { grid-template-columns: 1fr; gap: 3px; }
+    .ch-g { justify-self: start; }
+  }
+</style>
+</head>
+<body data-section="breakit">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 5 of 13</p>
+  <h1>Break It</h1>
+  <p class="lede">You will not remember eight guardrails by reading them. You will remember them by
+  switching one off and seeing the specific, plausible, unflagged wrong number it was holding back.</p>
+
+  <div class="callout">
+    <p class="mb0"><strong>How to use this properly:</strong> turn <em>one</em> guardrail off, run,
+    read the causal chain, turn it back on. Do all eight. Then try G3 + G4 + G5 together — that's
+    the whole verification path gone, and the run gets <em>shorter</em>, which is exactly why
+    unverified agents feel faster and better than they are.</p>
+  </div>
+
+  <div id="sandbox-root"></div>
+
+  <div class="callout danger">
+    <p class="callout-title">The thing to notice across every single run</p>
+    <p class="mb0">The status chip almost always says <strong>"Verified — clean."</strong>
+    Nothing throws. No cell shows <code>#REF!</code>. The numbers keep the right number of digits.
+    Every failure in this sandbox is a <em>silent</em> failure, which is why the architecture is
+    shaped the way it is — you cannot catch these with error handling, only with execution and
+    comparison.</p>
+  </div>
+
+  <h2 id="notes">A few notes on what you just saw</h2>
+
+  <h3>Why turning off G3, G4 and G5 makes the run <em>faster</em></h3>
+  <p>Six rounds becomes four. Fewer API calls, fewer tokens, less latency, and a summary that reads
+  just as confidently. If you were benchmarking on speed and cost alone, the broken configuration
+  wins. That is the honest reason verification layers are hard to sell and easy to switch off — and
+  it's the same reason <a href="cos.html#pr">precision matters more than recall</a> for a validator.</p>
+
+  <h3>Why G7 is the most catastrophic and the least interesting</h3>
+  <p>Without the tool-format gate the loop does nothing at all — one round, zero tools, "Done."
+  It's the worst outcome and the easiest to notice, which makes it the <em>least</em> dangerous of
+  the eight. Rank these by <strong>how quietly they fail</strong>, not by how much they break:
+  G4 and G1 are the ones that would actually reach a filing.</p>
+
+  <h3>Why G8 changes no number at all</h3>
+  <p>Visible failover isn't a correctness guardrail — it's an observability one. Switch it off and
+  every figure stays right. What you lose is the ability to explain a bad day. That's still worth a
+  guardrail slot, and saying so shows you can distinguish correctness from diagnosability.</p>
+
+  <div class="callout warn">
+    <p class="callout-title">Where the simulation ends and reality begins</p>
+    <p class="mb0">Every outcome here is precomputed data — this page does not evaluate formulas.
+    The <em>numbers</em> are derived from the real fixture and the real code paths, but a live run
+    against a live model is stochastic: a strong model often gets the column right even with G1 off.
+    The point of the guardrail isn't that the model always fails without it. It's that when the
+    model does fail, <strong>nothing else in the system would have noticed.</strong></p>
+  </div>
+
+  <blockquote class="say">
+    <p class="mb0">"I can show you what each guardrail is holding back. Take the range binding out
+    and the total comes back exactly double, because the whole-column reference swallows the sheet's
+    own totals row — and nothing errors, because 1,174,000 is a perfectly ordinary-looking number.
+    That's the shape of every failure in this product."</p>
+  </blockquote>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/sandbox.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+document.addEventListener("lm:ready", function () {
+  window.LMSandbox.build(document.getElementById("sandbox-root"));
+});
+</script>
+</body>
+</html>

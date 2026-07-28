@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Gap · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; }
+  .panel { border: 1px solid var(--border); border-radius: var(--radius);
+           background: var(--surface); overflow: hidden; }
+  .panel-h { padding: 11px 15px; border-bottom: 1px solid var(--border);
+             background: var(--surface-2); font-size: 13px; font-weight: 700; }
+  .panel-h small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px;
+                   margin-top: 2px; }
+  .panel.cos .panel-h { border-bottom-color: var(--warn); color: var(--warn); }
+  .panel.lm .panel-h { border-bottom-color: var(--accent); color: var(--accent); }
+  .panel-b { padding: 14px 15px; }
+  .jsn { font-family: var(--mono); font-size: 11.5px; line-height: 1.6; white-space: pre;
+         overflow-x: auto; background: var(--bg); border: 1px solid var(--border);
+         border-radius: 7px; padding: 11px 13px; margin: 0 0 11px; }
+  .jsn .k { color: var(--accent); } .jsn .s { color: #7fc98b; } .jsn .n { color: #e2a76f; }
+  html[data-theme="light"] .jsn .s { color: #157a3a; }
+  html[data-theme="light"] .jsn .n { color: #9a5300; }
+  .verdictline { font-size: 13.5px; padding: 10px 13px; border-radius: 8px; line-height: 1.5; }
+  .verdictline.pass { background: var(--ok-soft); border-left: 3px solid var(--ok); }
+  .verdictline.fail { background: var(--danger-soft); border-left: 3px solid var(--danger); }
+  .verdictline b { display: block; margin-bottom: 3px; }
+  .verdictline.pass b { color: var(--ok); } .verdictline.fail b { color: var(--danger); }
+
+  .sheetmini { font-family: var(--mono); font-size: 10.5px; border-collapse: collapse;
+               width: 100%; margin-bottom: 11px; }
+  .sheetmini th, .sheetmini td { border: 1px solid var(--border); padding: 3px 6px; text-align: right; }
+  .sheetmini th { background: var(--surface-2); color: var(--muted); font-size: 9.5px;
+                  text-align: center; position: static; text-transform: none; letter-spacing: 0; }
+  .sheetmini td.lbl { text-align: left; color: var(--muted); }
+  .sheetmini .col-i { background: var(--accent-soft); color: var(--accent); }
+  .sheetmini .col-k { background: var(--danger-soft); color: var(--danger); }
+  .cmapline { font-family: var(--mono); font-size: 11px; color: var(--muted);
+              background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+              padding: 7px 10px; margin-bottom: 11px; overflow-x: auto; white-space: pre; }
+  .cmapline b.i { color: var(--accent); } .cmapline b.k { color: var(--danger); }
+
+  .argue { counter-reset: step; margin-bottom: 8px; }
+  .step { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start;
+          padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .step:last-child { border-bottom: 0; }
+  .step::before { counter-increment: step; content: counter(step);
+                  font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent);
+                  border: 1px solid var(--accent); border-radius: 50%; width: 28px; height: 28px;
+                  display: flex; align-items: center; justify-content: center; }
+  .step.concl::before { color: var(--warn); border-color: var(--warn); }
+  .step h3 { margin: 0 0 5px; font-size: 15.5px; }
+  .step p { margin: 0 0 8px; font-size: 14.5px; }
+  .step p:last-child { margin-bottom: 0; }
+  .step.locked { opacity: .25; }
+  .step.locked h3, .step.locked p { filter: blur(3px); user-select: none; }
+
+  .neither { border: 1px solid var(--border); border-radius: var(--radius);
+             background: var(--surface); overflow: hidden; margin: 20px 0; }
+  .neither-btn { width: 100%; text-align: left; border: 0; border-radius: 0; padding: 15px 18px;
+                 font-size: 15.5px; font-weight: 650; background: transparent; }
+  .neither-btn:hover { background: var(--surface-2); color: var(--text); }
+  .neither-body { display: none; padding: 0 18px 18px; }
+  .neither.open .neither-body { display: block; }
+  .neither.open .neither-btn { border-bottom: 1px solid var(--border); }
+  .bigsay { border: 2px solid var(--ok); background: var(--ok-soft);
+            border-radius: var(--radius); padding: 22px 24px; margin: 22px 0; }
+  .bigsay .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .11em;
+                 color: var(--ok); font-weight: 700; margin-bottom: 9px; }
+  .bigsay p { font-size: 18px; line-height: 1.55; margin: 0; }
+  @media (max-width: 820px) { .panels { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-section="gap">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 11 of 13 · core</p>
+  <h1>The Gap ★</h1>
+  <p class="lede">This is the most original thing you have to say, and the one worth rehearsing
+  until it's automatic. It is <strong>not</strong> a criticism of COS. It's an observation about
+  what a text-in / judgement-out interface can and cannot be asked, framed as an open question.</p>
+
+  <div class="callout warn">
+    <p class="callout-title">Tone matters more than content here</p>
+    <p class="mb0">Delivered as "here's a flaw in your product," this lands badly and is also wrong.
+    Delivered as "here's a class of error I ran into that I don't think this shape of API is built
+    to catch — how do you think about that?", it's the best question you can ask in the room. Same
+    facts, completely different conversation.</p>
+  </div>
+
+  <h2 id="demo">Same input. Two views.</h2>
+  <p>Both panels receive the identical formula. The only difference is what else is in scope.</p>
+
+  <div class="panels">
+    <div class="panel cos">
+      <div class="panel-h">What COS sees<small>POST /api/v2/validate — the complete request body</small></div>
+      <div class="panel-b">
+        <pre class="jsn">{
+  <span class="k">"text"</span>: <span class="s">"=SUM('Sales Register'!K:K)"</span>,
+  <span class="k">"context"</span>: <span class="s">"What is the total taxable value?"</span>,
+  <span class="k">"tier"</span>: <span class="s">"bamboo"</span>
+}</pre>
+        <pre class="jsn">{
+  <span class="k">"confidence_score"</span>: <span class="n">0.96</span>,
+  <span class="k">"risk_level"</span>: <span class="s">"low"</span>,
+  <span class="k">"flagged_claims"</span>: [],
+  <span class="k">"tier_used"</span>: <span class="s">"bamboo"</span>,
+  <span class="k">"summary"</span>: <span class="s">"No issues found."</span>
+}</pre>
+        <div class="verdictline pass">
+          <b>✓ Passes — and this is the correct answer</b>
+          The string is well-formed. It cites nothing false. It hedges nothing. There is no
+          fabricated statistic, no suspicious URL, no unverifiable claim. Nine symbolic rules find
+          nothing because there is nothing there to find.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel lm">
+      <div class="panel-h">What LedgerMind sees<small>the same formula, plus the sheet it runs against</small></div>
+      <div class="panel-b">
+        <div class="cmapline">columns: … | <b class="i">I=Taxable Value</b> | J=GST Rate | <b class="k">K=CGST</b> | L=SGST</div>
+        <table class="sheetmini">
+          <thead><tr><th></th><th>B</th><th class="col-i">I</th><th>J</th><th class="col-k">K</th></tr></thead>
+          <tbody>
+            <tr><td class="lbl">2</td><td class="lbl">INV-101</td><td class="col-i">1,00,000</td><td>0.18</td><td class="col-k">9,000</td></tr>
+            <tr><td class="lbl">3</td><td class="lbl">INV-102</td><td class="col-i">45,000</td><td>0.05</td><td class="col-k">1,125</td></tr>
+            <tr><td class="lbl">…</td><td class="lbl">…</td><td class="col-i">…</td><td>…</td><td class="col-k">…</td></tr>
+            <tr><td class="lbl">9</td><td class="lbl">INV-108</td><td class="col-i">61,300</td><td>0.18</td><td class="col-k">5,517</td></tr>
+          </tbody>
+        </table>
+        <pre class="jsn">executed  =SUM('Sales Register'!K2:K9)
+result    <span class="n">47,185</span>
+
+question  "total <span class="k">taxable value</span>"
+ground    SUM(<span class="k">I</span>2:I9) = <span class="n">5,87,000</span>
+
+mismatch  <span class="k">the formula reads column K.
+          the question asks about column I.</span></pre>
+        <div class="verdictline fail">
+          <b>✗ Wrong — and only visible from here</b>
+          Nothing about the <em>text</em> changed. What changed is that there is now a column map
+          and a dataset to execute against, so "does this formula answer that question" becomes a
+          question with an answer.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="neither" id="neither">
+    <button type="button" class="neither-btn" aria-expanded="false" aria-controls="neither-b">
+      <span style="color:var(--accent)">▶</span> Why neither one is wrong
+    </button>
+    <div class="neither-body" id="neither-b">
+      <p>COS is <strong>correct</strong> that the text is fine — because it <em>is</em> fine. There
+      is no defect in the string. A validator that flagged it would be producing a false positive,
+      and a validator that produces false positives on well-formed output is a validator that gets
+      turned off. Its answer is not just defensible; it's the right one for the question it was
+      asked.</p>
+      <p>LedgerMind can only catch it because it has something the request body has no field for:
+      <strong>the data.</strong> Not more intelligence, not a better model — a different input.</p>
+      <p class="mb0">So these are two different problems wearing similar words.
+      <strong>Text-faithfulness validation</strong> asks "is this text sound, given this context?"
+      <strong>Execution-grounded validation</strong> asks "does this claim survive being run against
+      the underlying data?" The second requires a data channel. The first is built without one, on
+      purpose, because that's what makes it work for every model and every application.</p>
+    </div>
+  </div>
+
+  <h2 id="argument">The argument, one step at a time</h2>
+  <p class="small muted no-print">Reveal them one at a time and say each out loud. This is the
+  sequence you want to be able to produce under pressure.</p>
+
+  <div class="argue" id="argue"></div>
+  <div class="row no-print" style="margin-bottom:26px">
+    <button type="button" id="next-step" class="primary">Reveal step 1 →</button>
+    <button type="button" id="all-steps" class="ghost">Show all</button>
+    <button type="button" id="reset-steps" class="ghost">Reset</button>
+    <span class="spacer"></span>
+    <span class="tiny muted" id="step-count"></span>
+  </div>
+
+  <h2 id="say">The sentence to say out loud</h2>
+  <p>Not a paraphrase. Learn this one close to verbatim, because the precision is the point — it
+  states the observation, concedes correctness, and hands them the question.</p>
+
+  <div class="bigsay">
+    <div class="lbl">Say this</div>
+    <p>"The failure I kept hitting was a formula that was perfectly fluent and pointed at the wrong
+    column. There's nothing wrong with the text — any validator reading just that string should
+    pass it, and would be right to. The error only exists relative to a spreadsheet, and the
+    request body has a field for the text and a field for the prompt, but nothing for the data. So
+    I'm curious how you think about claims whose truth depends on something outside the text — is
+    that <code>/rules</code>, or is it a different problem entirely?"</p>
+  </div>
+
+  <div class="callout">
+    <p class="callout-title">Where the conversation probably goes next — be ready</p>
+    <ul class="mb0" style="margin-top:6px">
+      <li><strong>"That's what <code>/rules</code> is for."</strong> — Good answer, and you should
+      agree it's the right seam. Then the interesting follow-up: a business rule is still evaluated
+      over the request payload. To check this claim it would need the column map and the column
+      sums, so the rule doesn't just need <em>logic</em>, it needs a <em>data channel</em>. What
+      would that look like?</li>
+      <li><strong>"Put the data in <code>context</code>."</strong> — Also reasonable for a small
+      sheet. Then: context is a string, so you're serialising the dataset into the prompt, which
+      caps out fast and turns an exact arithmetic question into a fuzzy textual one. You'd be
+      asking a language model to do the addition. Executing it is both cheaper and exact.</li>
+      <li><strong>"That's out of scope for us."</strong> — Completely fair, and the correct
+      product answer. Say so, and say why the boundary makes sense: general-purpose means
+      model-agnostic, and a data channel would make it application-specific.</li>
+    </ul>
+  </div>
+
+  <div class="callout warn">
+    <p class="callout-title">Two ways to get this wrong</p>
+    <p><strong>Don't</strong> say HaluBench doesn't cover finance. It does. Say it measures
+    faithfulness to a provided passage, which is a different failure mode from a claim being
+    arithmetically wrong against a dataset.</p>
+    <p class="mb0"><strong>Don't</strong> imply your approach is better. It's narrower. It works for
+    spreadsheet formulas and nothing else, it requires owning the runtime, and it is
+    <a href="limits.html">limited in ways you can list</a>. The whole value of the observation is
+    that it's about <em>scope</em>, not quality.</p>
+  </div>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+(function () {
+  var STEPS = [
+    { t: "COS validates text, given optional context. Both are strings.",
+      p: "<p>The request body is <code>{ text, context, tier }</code>. <code>text</code> is the model " +
+         "output; <code>context</code> is the original user prompt. That's the entire input surface " +
+         "of the core call.</p>" },
+    { t: "LedgerMind's characteristic failure is <code>=SUM('Sales Register'!K:K)</code> when the answer needed column L.",
+      p: "<p>Not a hypothetical — this is <a href='bugs.html'>Bug 1</a>, and it's the reason " +
+         "<a href='guardrails.html#g1'>G1</a> exists. CGST and SGST are adjacent money columns in " +
+         "every Indian GST register, so a one-letter slip is both easy and invisible.</p>" },
+    { t: "That string is fluent, cites nothing false, hedges nothing, and contains no fabricated statistic and no suspicious URL.",
+      p: "<p>Run it through the tier simulator in <a href='cos.html#tiers'>§9</a> yourself. T1's nine " +
+         "symbolic rules find nothing — correctly. A fact-checking tier finds nothing — correctly. " +
+         "Bamboo returns 0.96 confidence, low risk, empty <code>flagged_claims</code>. Every tier " +
+         "agrees, and every tier is right.</p>" },
+    { t: "The error does not exist in the text. It exists only relative to a spreadsheet the validator never receives.",
+      p: "<p>This is the load-bearing step. <code>=SUM('Sales Register'!K:K)</code> is not a wrong " +
+         "string. It's a <em>correct</em> string that answers a different question than the one asked. " +
+         "Whether it's wrong is a property of the relationship between the formula, the prompt, and " +
+         "the column headers of a specific sheet.</p>" +
+         "<p>Two of those three are in the request. The third has no field.</p>" },
+    { t: "Therefore this class of error is invisible to any text-in / judgement-out validator, and is only catchable by executing the claim against the data.",
+      concl: true,
+      p: "<p>Note the generality: this isn't about COS. It's true of <em>any</em> validator whose " +
+         "interface is text-in, judgement-out, no matter how good the model behind it. Making the " +
+         "model stronger doesn't help, because the information required is not present in the input.</p>" +
+         "<p>And note what it implies about your own system: LedgerMind catches it not because it is " +
+         "cleverer, but because it happens to sit somewhere that can run the formula. That's an " +
+         "accident of position, not of design quality — which is exactly why it's interesting rather " +
+         "than boastful.</p>" }
+  ];
+
+  var wrap = document.getElementById("argue");
+  var count = document.getElementById("step-count");
+  var shown = 0;
+
+  function render() {
+    wrap.innerHTML = STEPS.map(function (s, i) {
+      return '<div class="step' + (s.concl ? " concl" : "") + (i < shown ? "" : " locked") + '">' +
+        "<div><h3>" + s.t + "</h3>" + s.p + "</div></div>";
+    }).join("");
+    count.textContent = shown + " / " + STEPS.length;
+    var b = document.getElementById("next-step");
+    b.disabled = shown >= STEPS.length;
+    b.textContent = shown >= STEPS.length ? "Complete ✓" : "Reveal step " + (shown + 1) + " →";
+  }
+
+  document.getElementById("next-step").addEventListener("click", function () {
+    if (shown < STEPS.length) shown++;
+    render();
+  });
+  document.getElementById("all-steps").addEventListener("click", function () { shown = STEPS.length; render(); });
+  document.getElementById("reset-steps").addEventListener("click", function () { shown = 0; render(); });
+  render();
+
+  var n = document.getElementById("neither");
+  n.querySelector(".neither-btn").addEventListener("click", function () {
+    var open = n.classList.toggle("open");
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+    this.querySelector("span").textContent = open ? "▼" : "▶";
+  });
+})();
+</script>
+</body>
+</html>

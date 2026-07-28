@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>How COS Works · LedgerMind Learn</title>
+<link rel="stylesheet" href="assets/base.css">
+<script>(function(){try{var s=JSON.parse(localStorage.getItem("ledgermind-learn")||"{}");if(s.theme)document.documentElement.setAttribute("data-theme",s.theme);}catch(e){}})();</script>
+<style>
+  .fl { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .07em;
+        color: var(--muted); font-weight: 700; margin-bottom: 11px; }
+  .fl .req { color: var(--danger); text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .fl .opt { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; opacity: .8; }
+  .fl select, .fl textarea, .fl input {
+    display: block; width: 100%; margin-top: 4px; background: var(--bg);
+    color: var(--text); border: 1px solid var(--border); border-radius: 7px;
+    padding: 8px 10px; font-family: var(--mono); font-size: 12px;
+    text-transform: none; letter-spacing: 0; font-weight: 400; resize: vertical; }
+  .fl select:focus, .fl textarea:focus { outline: none; border-color: var(--accent); }
+
+  /* ---- request builder ---- */
+  .cosb { display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+          border: 1px solid var(--border); border-radius: var(--radius);
+          background: var(--surface); overflow: hidden; margin-bottom: 20px; }
+  .cosb-l { padding: 14px 16px; border-right: 1px solid var(--border); }
+  .cosb-r { padding: 14px 16px; min-width: 0; background: var(--bg); }
+  .cosb-h { font-family: var(--mono); font-size: 11.5px; color: var(--accent);
+            margin-bottom: 11px; display: flex; justify-content: space-between; gap: 8px; }
+  .cosb-h span { color: var(--ok); }
+  .jsonout { font-family: var(--mono); font-size: 11.5px; line-height: 1.6; margin: 0 0 11px;
+             white-space: pre; overflow-x: auto; color: var(--text); }
+  .cosb-ok, .cosb-warn { font-size: 13px; line-height: 1.55; padding: 11px 13px;
+                         border-radius: 8px; }
+  .cosb-ok { background: var(--surface); border-left: 3px solid var(--accent); }
+  .cosb-warn { background: var(--danger-soft); border-left: 3px solid var(--danger); }
+  .cosb-ok b, .cosb-warn b { display: block; margin-bottom: 4px; }
+  .cosb-warn b { color: var(--danger); }
+  @media (max-width: 800px) { .cosb { grid-template-columns: 1fr; }
+    .cosb-l { border-right: 0; border-bottom: 1px solid var(--border); } }
+
+  /* ---- tier simulator ---- */
+  .tsim { border: 1px solid var(--border); border-radius: var(--radius);
+          background: var(--surface); overflow: hidden; margin-bottom: 20px; }
+  .tsim-top { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
+              padding: 14px 16px; background: var(--surface-2);
+              border-bottom: 1px solid var(--border); }
+  .tsim-top .fl { margin-bottom: 0; }
+  .tsim-top button { margin-bottom: 1px; }
+  .tsim-text { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+  .tsim-text div { margin-bottom: 5px; }
+  .tsim-text .tk { display: inline-block; width: 62px; font-family: var(--mono); font-size: 10px;
+                   text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .tsim-text code { font-size: 12.5px; }
+  .tsim-lanes { padding: 12px 16px; min-height: 20px; }
+  .lane { display: grid; grid-template-columns: 60px minmax(0,1fr) 90px 52px 130px;
+          gap: 10px; align-items: center; padding: 7px 0; font-size: 12px;
+          border-bottom: 1px solid var(--border); }
+  .lane:last-child { border-bottom: 0; }
+  .lane.idle { opacity: .38; }
+  .lane-n { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+  .lane-d { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lane-bar { height: 5px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+  .lane-bar i { display: block; height: 100%; background: var(--accent); transition: width .5s linear; }
+  .lane.done .lane-bar i { background: var(--ok); }
+  .lane-l { font-family: var(--mono); font-size: 10.5px; color: var(--muted); text-align: right; }
+  .lane-s { font-family: var(--mono); font-size: 10.5px; text-align: right; color: var(--muted); }
+  .lane-s b.c { color: var(--ok); } .lane-s b.f { color: var(--warn); }
+  .escalate { margin-top: 9px; font-size: 12.5px; padding: 8px 11px; border-radius: 7px;
+              background: var(--warn-soft); color: var(--warn); border-left: 3px solid var(--warn); }
+  .escalate.stop { background: var(--ok-soft); color: var(--ok); border-left-color: var(--ok); }
+  .escalate b { color: inherit; }
+
+  .tsim-result { padding: 0 16px; }
+  .tsim-result:empty { padding: 0; }
+  .res-head { display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+              padding: 12px 0 9px; border-top: 1px solid var(--border); font-size: 12.5px; }
+  .rl { font-family: var(--mono); font-size: 11px; padding: 3px 9px; border-radius: 5px; font-weight: 700; }
+  .rl-low { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); }
+  .rl-medium { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); }
+  .rl-high { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+  .conf b { font-family: var(--mono); font-size: 15px; color: var(--accent); }
+  .tu { color: var(--muted); margin-left: auto; }
+  .res-sum { font-size: 13.5px; margin-bottom: 10px; }
+  .claims.empty { font-family: var(--mono); font-size: 12px; color: var(--muted);
+                  padding-bottom: 12px; }
+  .claim { border: 1px solid var(--border); border-left-width: 3px; border-radius: 0 8px 8px 0;
+           padding: 10px 13px; margin-bottom: 8px; background: var(--surface-2); }
+  .claim.sev-low { border-left-color: var(--muted); }
+  .claim.sev-medium { border-left-color: var(--warn); }
+  .claim.sev-high { border-left-color: var(--danger); }
+  .cl-q { font-size: 13.5px; font-style: italic; margin-bottom: 4px; }
+  .cl-r { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; }
+  .cl-r .sev { margin-left: auto; font-family: var(--mono); font-size: 10px;
+               text-transform: uppercase; letter-spacing: .06em; }
+  .claim.sev-high .sev { color: var(--danger); }
+  .claim.sev-medium .sev { color: var(--warn); }
+  .cl-c { font-size: 12.5px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
+  .cl-c b { font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+            letter-spacing: .06em; color: var(--ok); margin-right: 5px; }
+  .autonote { font-size: 13px; line-height: 1.55; padding: 10px 13px; margin-bottom: 12px;
+              background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; }
+  .dangernote { font-size: 14px; line-height: 1.6; padding: 13px 15px; margin-bottom: 14px;
+                background: var(--danger-soft); border: 1px solid var(--danger); border-radius: 8px; }
+  .dangernote b { display: block; color: var(--danger); margin-bottom: 5px; }
+
+  .tsim-meter { display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+                padding: 11px 16px; background: var(--surface-2);
+                border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); }
+  .tsim-meter b { font-family: var(--mono); color: var(--text); font-size: 13px; margin-right: 10px; }
+  .tsim-meter button { margin-left: auto; }
+  @media (max-width: 700px) {
+    .lane { grid-template-columns: 46px 1fr; grid-template-areas: "n d" "b b" "l s"; row-gap: 4px; }
+    .lane-n { grid-area: n; } .lane-d { grid-area: d; } .lane-bar { grid-area: b; }
+    .lane-l { grid-area: l; text-align: left; } .lane-s { grid-area: s; }
+  }
+
+  /* ---- endpoints ---- */
+  .eps { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+         gap: 11px; margin-bottom: 20px; }
+  .ep { border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); padding: 14px 16px; }
+  .ep.input-side { border-color: var(--warn); }
+  .ep-m { font-family: var(--mono); font-size: 12px; color: var(--accent); margin-bottom: 4px;
+          word-break: break-all; }
+  .ep-side { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700;
+             margin-bottom: 7px; }
+  .ep-side.out { color: var(--accent); }
+  .ep-side.in { color: var(--warn); }
+  .ep p { font-size: 13px; margin: 0 0 7px; line-height: 1.55; }
+  .ep p:last-child { margin-bottom: 0; }
+  .ep .why { font-size: 12.5px; color: var(--muted); border-top: 1px dashed var(--border);
+             padding-top: 7px; margin-top: 8px; }
+
+  /* ---- precision / recall ---- */
+  .pr { border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); padding: 16px; margin-bottom: 20px; }
+  .pr-chart { position: relative; display: flex; align-items: flex-end; gap: 2px;
+              height: 150px; padding-bottom: 30px; }
+  .pr-col { flex: 1; display: flex; align-items: flex-end; gap: 1px; height: 100%; }
+  .pr-col i { flex: 1; display: block; border-radius: 2px 2px 0 0; }
+  .pr-col i.fine { background: var(--ok); opacity: .55; }
+  .pr-col i.hall { background: var(--danger); opacity: .55; }
+  .pr-col.flagged i.fine { opacity: 1; outline: 1px solid var(--danger); }
+  .pr-col.flagged i.hall { opacity: 1; }
+  .pr-line { position: absolute; top: 0; bottom: 30px; width: 2px; background: var(--accent); }
+  .pr-line::after { content: "threshold"; position: absolute; top: -2px; left: 5px;
+                    font-size: 9.5px; font-family: var(--mono); color: var(--accent); white-space: nowrap; }
+  .pr-key { position: absolute; bottom: 0; left: 0; right: 0; display: flex; gap: 14px;
+            font-size: 10.5px; color: var(--muted); align-items: center; }
+  .pr-key i.k { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+  .pr-key i.k.fine { background: var(--ok); } .pr-key i.k.hall { background: var(--danger); }
+  .pr-side { font-family: var(--mono); opacity: .6; }
+  .pr-side.r { margin-left: auto; }
+  .pr-slider { display: flex; align-items: center; gap: 11px; font-size: 12.5px;
+               color: var(--muted); margin: 14px 0; }
+  .pr-slider b { font-family: var(--mono); color: var(--accent); font-size: 14px; }
+  .pr-slider input { flex: 1; accent-color: var(--accent); }
+  .pr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr));
+              gap: 9px; margin-bottom: 13px; }
+  .st { background: var(--surface-2); border: 1px solid var(--border);
+        border-radius: 8px; padding: 10px 12px; }
+  .st span { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
+             color: var(--muted); font-weight: 700; }
+  .st b { display: block; font-family: var(--mono); font-size: 21px; margin: 2px 0 3px; }
+  .st b.good { color: var(--ok); } .st b.mid { color: var(--warn); } .st b.bad { color: var(--danger); }
+  .st em { font-style: normal; font-size: 11px; color: var(--muted); line-height: 1.4; display: block; }
+  .pr-say { font-size: 14px; line-height: 1.6; padding: 12px 14px;
+            background: var(--surface-2); border-radius: 8px; border-left: 3px solid var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .lane-bar i { transition: none; } }
+</style>
+</head>
+<body data-section="cos">
+<main class="content">
+<div class="content-inner">
+
+  <p class="eyebrow">Section 9 of 13 · core</p>
+  <h1>How COS Works ★</h1>
+  <p class="lede">This is Protofine's product, not yours. Learn it properly — you're interviewing at
+  the company that builds it, and being able to discuss their architecture accurately and
+  neutrally is worth more than any amount of enthusiasm about your own.</p>
+
+  <div class="callout">
+    <p class="mb0"><strong>What COS is:</strong> a validation layer for AI-generated text. It's
+    model-agnostic — you point your base URL at it rather than integrating a library. All v2
+    endpoints take <code>Authorization: Bearer cos_live_xxx</code>. Base URL
+    <code>https://cos.protofine.ai</code>, Python SDK via <code>pip install cos-sdk</code>.
+    Everything on this page comes from their public API reference.</p>
+  </div>
+
+  <h2 id="contract">The request / response contract</h2>
+  <p><code>POST /api/v2/validate</code> is the core call, and its shape tells you almost everything
+  about the product's scope. Edit the fields, change the tier, send it.</p>
+
+  <div id="builder-root"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">Request</h4>
+      <dl class="kv" style="grid-template-columns:88px 1fr">
+        <dt><code>text</code></dt><dd><b>required</b> — the model output to validate</dd>
+        <dt><code>context</code></dt><dd>optional — the original user prompt</dd>
+        <dt><code>tier</code></dt><dd>which validation tier to run</dd>
+      </dl>
+      <p class="small mb0"><strong>Two strings and a mode.</strong> Commit that to memory — it's the
+      entire basis of <a href="gap.html">§11</a>.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Response</h4>
+      <dl class="kv" style="grid-template-columns:118px 1fr">
+        <dt><code>confidence_score</code></dt><dd>0–1, the <em>validator's</em> confidence the text is sound</dd>
+        <dt><code>risk_level</code></dt><dd>low / medium / high</dd>
+        <dt><code>flagged_claims[]</code></dt><dd>claim · reason · severity · correction</dd>
+        <dt><code>tier_used</code></dt><dd>which tier actually served it</dd>
+        <dt><code>summary</code></dt><dd>one-line human summary</dd>
+      </dl>
+      <p class="small mb0"><code>correction</code> is the field that makes this usable inside a
+      pipeline rather than just a dashboard number.</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <p class="callout-title">A distinction worth being precise about</p>
+    <p class="mb0"><code>confidence_score</code> is <strong>the validator's</strong> confidence, not
+    the generator's. That's the whole point of an external layer — a model's own confidence is
+    exactly the thing you can't trust, because RLHF-tuned models are systematically overconfident.
+    Getting this backwards in conversation would be a bad look. It also connects directly to
+    <em>calibration</em> in the <a href="cards.html">concept cards</a>.</p>
+  </div>
+
+  <h2 id="tiers">The tier cascade — the central idea</h2>
+  <p>Four tiers plus smart routing. Run each sample through each tier and watch the cost counter.
+  <strong>The cascade is an economic argument before it is an engineering one.</strong></p>
+
+  <div id="tiers-root"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tier</th><th>What it is</th><th>Latency</th><th>When you'd use it</th></tr></thead>
+      <tbody>
+        <tr><td><code>tier_1</code></td><td>Heuristic — 9 symbolic rules: fake statistics, suspicious URLs, hedging</td><td class="mono">~1 ms, free</td><td>On 100% of traffic. It's free, so there is no reason not to.</td></tr>
+        <tr><td><code>tier_2</code></td><td>Gemini Flash — one model fact-checks the text</td><td class="mono">~2 s</td><td>When T1 is uncertain and you need a judgement, not a rule.</td></tr>
+        <tr><td><code>tier_3</code></td><td>Multi-model — Gemini 2.5 Flash + Flash-Lite consensus</td><td class="mono">~3 s</td><td>When disagreement between models is itself a useful signal.</td></tr>
+        <tr><td><code>bamboo</code></td><td>Fine-tuned specialist. <b>97.5% precision / 90% recall.</b> Recommended.</td><td class="mono">~3 s</td><td>The default for high-stakes output.</td></tr>
+        <tr><td><code>auto</code></td><td>Starts at T1, escalates only when needed</td><td class="mono">varies</td><td>Production. It is the cascade.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <p class="callout-title">Why the cascade exists — the version to say out loud</p>
+    <p class="mb0">Run the expensive check on everything and validation costs more than generation.
+    Run the cheap check on everything and you miss the hard cases. So: <strong>a free symbolic pass
+    on 100% of traffic, and a paid model-based pass only on the uncertain remainder.</strong> Most
+    outputs are fine and obviously fine — you only pay when the cheap layer says "I'm not sure."<br><br>
+    That's structurally the same argument as your own <em>inverted cost curve</em> in
+    <code>LEDGERMIND_DECK.md</code>: push work down to the cheapest layer that can do it, and let
+    the expensive layer handle only the residual.</p>
+  </div>
+
+  <h3>Bamboo, and why it's the interesting one</h3>
+  <p>Bamboo is a <strong>fine-tuned specialist model</strong> — not a bigger general model with a
+  better prompt. That's the same play you ran in Fine-Tune Studio (QLoRA on Qwen2.5-0.5B, 22% → 89%),
+  and it's the same thesis as your deck: a small model trained on one narrow job beats a giant
+  generalist at that job, at a fraction of the cost.</p>
+  <p>The public reference point for this category is <strong>Patronus AI's Lynx</strong> — an
+  open-source fine-tuned hallucination detector evaluated on <strong>HaluBench</strong> (15k
+  samples, spanning several domains including finance and medicine). If Bamboo comes up, Lynx is
+  the comparison that shows you know the landscape rather than just their marketing page.</p>
+
+  <div class="callout warn">
+    <p class="callout-title">Be precise about HaluBench — this is an easy thing to get wrong</p>
+    <p class="mb0">HaluBench <strong>does</strong> include a finance domain. Do not say it doesn't.
+    What's true is that it measures <em>faithfulness to a provided passage</em> — is this answer
+    supported by this retrieved document? LedgerMind's characteristic failure is a different kind:
+    a claim that is <em>arithmetically wrong relative to a dataset</em>, not unfaithful to a
+    passage. Different failure mode, not a missing domain. Getting this distinction right is worth
+    more than any other single fact on this page.</p>
+  </div>
+
+  <h2 id="endpoints">The endpoint map</h2>
+  <p>Six endpoints. The thing to notice is which side of the model each one sits on — everything is
+  output-side except <code>/shield</code>.</p>
+
+  <div class="eps">
+    <div class="ep">
+      <div class="ep-m">POST /api/v2/validate</div>
+      <div class="ep-side out">Output side</div>
+      <p>The core call. Takes <code>text</code> + optional <code>context</code> + <code>tier</code>,
+      returns confidence, risk and flagged claims.</p>
+      <div class="why">Everything else is a variation on this or a different lens over it.</div>
+    </div>
+    <div class="ep">
+      <div class="ep-m">POST /api/v2/validate/stream</div>
+      <div class="ep-side out">Output side</div>
+      <p>Same validation over SSE. Events: <code>t1_result</code> (~5 ms),
+      <code>validation_complete</code>, <code>done</code>.</p>
+      <div class="why">T1 lands almost instantly so a UI can react — grey the output, show a spinner —
+      before the deep tier finishes. Latency hiding for the cascade.</div>
+    </div>
+    <div class="ep input-side">
+      <div class="ep-m">POST /api/v2/shield</div>
+      <div class="ep-side in">★ Input side — the only one</div>
+      <p>Prompt Integrity Shield. Scans a <code>prompt</code> (+ optional
+      <code>system_prompt</code>) for injection, jailbreaks and manipulation.</p>
+      <div class="why">A different threat model entirely: everything else asks "is this output
+      wrong?"; this asks "is this input hostile?". Adversary vs. accident.</div>
+    </div>
+    <div class="ep">
+      <div class="ep-m">POST /api/v2/compliance/scan</div>
+      <div class="ep-side out">Output side</div>
+      <p>Scans output against GDPR, HIPAA, the EU AI Act and SOC 2.</p>
+      <div class="why">Not correctness — <em>permissibility</em>. An output can be perfectly true and
+      still be something you're not allowed to emit.</div>
+    </div>
+    <div class="ep">
+      <div class="ep-m">POST /api/v2/cycle</div>
+      <div class="ep-side out">Output side</div>
+      <p>"Cognitive Cycle" — adaptive tier escalation.</p>
+      <div class="why">The routing logic as its own endpoint, rather than a mode inside
+      <code>/validate</code>.</div>
+    </div>
+    <div class="ep">
+      <div class="ep-m">GET/POST/PUT/DELETE /api/v2/rules</div>
+      <div class="ep-side out">Output side</div>
+      <p>Custom business rules per organisation. Full CRUD.</p>
+      <div class="why"><strong>The extensibility surface.</strong> This is how a general-purpose
+      validator gets domain knowledge without the vendor building every vertical — and it's the
+      natural place a GST-specific rule would live.</div>
+    </div>
+  </div>
+
+  <p><strong>Errors:</strong> <code>401</code> bad key · <code>403</code> tier not allowed for this
+  key · <code>429</code> rate limited, with <code>retry_after</code> · <code>500</code> internal.
+  The <code>403</code> is worth noticing — tier access is part of the plan, which confirms the tiers
+  are a commercial boundary as well as a technical one.</p>
+
+  <h2 id="pr">Precision vs recall — drag the threshold</h2>
+  <p>Bamboo is quoted as <strong>97.5% precision / 90% recall</strong>, in that order. That ordering
+  is deliberate. Move the threshold and watch what you're actually trading.</p>
+
+  <div id="pr-root"></div>
+
+  <div class="callout danger">
+    <p class="callout-title">Why precision is quoted first</p>
+    <p class="mb0"><strong>A verifier that cries wolf gets switched off.</strong> If a third of the
+    flags are false alarms, users stop reading them within a week — and then the real flags are
+    ignored too, so your effective recall collapses to zero regardless of what the model scores.
+    Missing some hallucinations is survivable. Being annoying is not, because it removes the layer
+    entirely.<br><br>
+    You have the identical constraint in your own system: the ban on a blanket <em>"SUM=0 is
+    wrong"</em> rule in <a href="guardrails.html#g4">G4</a> is a precision decision, made for the
+    same reason. Legitimate zeros exist, so the rule would fire on correct results, and a verify
+    step that flags correct work is one the user learns to click past.</p>
+  </div>
+
+  <h2 id="recap">What to be able to say about COS</h2>
+  <div class="card">
+    <ol style="margin-bottom:0">
+      <li>It's a <strong>model-agnostic proxy</strong> — you swap a base URL, you don't adopt a framework.</li>
+      <li>The core call takes <strong>two strings</strong>: the output, and optionally the prompt that produced it.</li>
+      <li>The <strong>cascade</strong> is the central idea, and it's an economic argument: free symbolic checks on everything, paid model checks on the uncertain remainder.</li>
+      <li><strong>Bamboo</strong> is a fine-tuned specialist, quoted precision-first, because a noisy validator gets disabled.</li>
+      <li><code>/shield</code> is the only <strong>input-side</strong> endpoint — a different threat model from everything else.</li>
+      <li><code>/rules</code> is the <strong>extensibility surface</strong>, and it's where domain knowledge enters a general-purpose product.</li>
+    </ol>
+  </div>
+
+  <blockquote class="say">
+    <p class="mb0">"The part I find most interesting is the cascade. Nine symbolic rules at roughly
+    a millisecond and zero cost, so you can afford to run them on every single request — and then
+    you only pay for a model call on the outputs where the cheap layer was unsure. That's the same
+    shape as the argument I make in my own deck about pushing work down to the cheapest layer that
+    can do it."</p>
+  </blockquote>
+
+</div>
+</main>
+
+<script src="assets/highlight.js"></script>
+<script src="assets/cos.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+document.addEventListener("lm:ready", function () {
+  window.LMCos.builder(document.getElementById("builder-root"));
+  window.LMCos.tiers(document.getElementById("tiers-root"));
+  window.LMCos.pr(document.getElementById("pr-root"));
+});
+</script>
+</body>
+</html>
